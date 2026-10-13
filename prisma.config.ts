@@ -7,6 +7,6 @@ loadEnvConfig(process.cwd());
 export default defineConfig({
   schema: "prisma/schema.prisma",
   datasource: {
-    url: env("DIRECT_URL"),
+    url: env("DIRECT_URL") + "&connect_timeout=30",
   },
 });

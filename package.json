@@ -11,9 +11,9 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:studio": "prisma studio",
-    "db:status": "prisma migrate status"
+    "db:migrate": "node --dns-result-order=ipv4first ./node_modules/prisma/build/index.js migrate dev",
+    "db:studio": "node --dns-result-order=ipv4first ./node_modules/prisma/build/index.js studio",
+    "db:status": "node --dns-result-order=ipv4first ./node_modules/prisma/build/index.js migrate status"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
