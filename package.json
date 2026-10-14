@@ -13,7 +13,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "node --dns-result-order=ipv4first ./node_modules/prisma/build/index.js migrate dev",
     "db:studio": "node --dns-result-order=ipv4first ./node_modules/prisma/build/index.js studio",
-    "db:status": "node --dns-result-order=ipv4first ./node_modules/prisma/build/index.js migrate status"
+    "db:status": "node --dns-result-order=ipv4first ./node_modules/prisma/build/index.js migrate status",
+    "db:query": "npx tsx scripts/test-db.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
