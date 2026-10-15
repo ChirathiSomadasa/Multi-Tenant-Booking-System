@@ -6,6 +6,9 @@ loadEnvConfig(process.cwd());
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
+  migrations: {
+    seed: "npx tsx prisma/seed.ts",
+  },
   datasource: {
     url: env("DIRECT_URL") + "&connect_timeout=30",
   },
