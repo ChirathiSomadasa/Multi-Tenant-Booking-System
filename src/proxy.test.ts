@@ -26,6 +26,28 @@ describe("Next.js 16 proxy request interceptor", () => {
       );
     });
 
+    it("redirects /onboarding to /login", () => {
+      const request = new NextRequest("http://localhost:3000/onboarding");
+      const response = proxy(request);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe(
+        "http://localhost:3000/login"
+      );
+    });
+
+    it("redirects nested /onboarding subpaths to /login", () => {
+      const request = new NextRequest(
+        "http://localhost:3000/onboarding/step-2"
+      );
+      const response = proxy(request);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe(
+        "http://localhost:3000/login"
+      );
+    });
+
     it("allows logged-out users to access /login", () => {
       const request = new NextRequest("http://localhost:3000/login");
       const response = proxy(request);
@@ -88,6 +110,18 @@ describe("Next.js 16 proxy request interceptor", () => {
 
     it("allows logged-in users to access /dashboard", () => {
       const request = new NextRequest("http://localhost:3000/dashboard", {
+        headers: {
+          cookie: "better-auth.session_token=valid_session_token_123",
+        },
+      });
+      const response = proxy(request);
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+    });
+
+    it("allows logged-in users to access /onboarding", () => {
+      const request = new NextRequest("http://localhost:3000/onboarding", {
         headers: {
           cookie: "better-auth.session_token=valid_session_token_123",
         },

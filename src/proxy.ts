@@ -13,8 +13,11 @@ export function proxy(request: NextRequest) {
 
   const hasSession = Boolean(sessionCookie);
 
-  // Fast redirect: logged-out users away from /dashboard to /login
-  if (pathname.startsWith("/dashboard") && !hasSession) {
+  // Fast redirect: logged-out users away from /dashboard or /onboarding to /login
+  if (
+    (pathname.startsWith("/dashboard") || pathname.startsWith("/onboarding")) &&
+    !hasSession
+  ) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
@@ -32,5 +35,11 @@ export function proxy(request: NextRequest) {
 export default proxy;
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/login", "/signup"],
+  matcher: [
+    "/dashboard/:path*",
+    "/onboarding",
+    "/onboarding/:path*",
+    "/login",
+    "/signup",
+  ],
 };
