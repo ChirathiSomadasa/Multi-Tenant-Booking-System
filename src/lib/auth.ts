@@ -35,6 +35,13 @@ export const auth = betterAuth({
   advanced: {
     trustedProxyHeaders: true,
   },
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+      requireLocalEmailVerified: false,
+    },
+  },
   trustedOrigins: [
     "http://localhost:3000",
     "http://127.0.0.1:3000",

@@ -1,3 +1,4 @@
+import React, { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -5,7 +6,6 @@ import {
   Clock,
   ShieldCheck,
   Building2,
-  ArrowRight,
   Sparkles,
   CheckCircle2,
   Star,
@@ -13,7 +13,6 @@ import {
   ChevronRight,
   Zap,
 } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardHeader,
@@ -21,11 +20,17 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
-import { cn } from "cn";
+import { NavAuthButtons } from "@/components/auth/nav-auth-buttons";
+import { HeroCtaButtons } from "@/components/auth/hero-cta-buttons";
+import { AuthErrorBanner } from "@/components/auth/auth-error-banner";
 
 export default function Home() {
   return (
     <div className="bg-background text-foreground selection:bg-primary/20 selection:text-primary relative flex min-h-screen flex-col overflow-x-hidden">
+      <Suspense fallback={null}>
+        <AuthErrorBanner />
+      </Suspense>
+
       {/* Dynamic Ambient Background Orbs */}
       <div className="from-primary/15 animate-pulse-glow pointer-events-none absolute -top-40 left-1/2 size-[650px] -translate-x-1/2 rounded-full bg-gradient-to-tr via-purple-500/10 to-sky-400/10 blur-[130px]" />
       <div className="animate-float pointer-events-none absolute top-[600px] -left-48 size-[500px] rounded-full bg-indigo-500/10 blur-[120px]" />
@@ -67,27 +72,7 @@ export default function Home() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-3">
-            <Link
-              href="/login"
-              className={cn(
-                buttonVariants({ variant: "ghost", size: "sm" }),
-                "hover:bg-muted/80 rounded-xl text-xs font-semibold sm:text-sm"
-              )}
-            >
-              Log in
-            </Link>
-            <Link
-              href="/signup"
-              className={cn(
-                buttonVariants({ variant: "default", size: "sm" }),
-                "shadow-primary/25 hover:shadow-primary/35 gap-1.5 rounded-xl text-xs font-semibold shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 sm:text-sm"
-              )}
-            >
-              <span>Get Started</span>
-              <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
+          <NavAuthButtons />
         </div>
       </header>
 
@@ -119,27 +104,7 @@ export default function Home() {
             </p>
 
             {/* CTA Buttons */}
-            <div className="flex w-full max-w-md flex-col items-center justify-center gap-3.5 pt-2 sm:flex-row">
-              <Link
-                href="/signup"
-                className={cn(
-                  buttonVariants({ size: "lg" }),
-                  "shadow-primary/25 hover:shadow-primary/35 h-12 w-full gap-2 rounded-xl px-7 text-base font-semibold shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl sm:w-auto"
-                )}
-              >
-                <span>Create Free Workspace</span>
-                <ArrowRight className="size-4" />
-              </Link>
-              <Link
-                href="/login"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  "bg-background/60 hover:bg-muted/80 h-12 w-full rounded-xl px-7 text-base font-semibold backdrop-blur sm:w-auto"
-                )}
-              >
-                Sign In to Dashboard
-              </Link>
-            </div>
+            <HeroCtaButtons />
 
             {/* Social Proof Tags */}
             <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-4 text-xs font-medium">
