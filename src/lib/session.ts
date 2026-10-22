@@ -12,7 +12,7 @@ export async function requireSession() {
   const session = await getSession();
 
   if (!session || !session.user) {
-    redirect("/login");
+    redirect("/login?auth_error=session_required");
   }
 
   return session;

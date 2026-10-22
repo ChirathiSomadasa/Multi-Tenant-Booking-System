@@ -69,15 +69,15 @@ describe("src/lib/session.ts", () => {
     it("redirects to /login when session is null", async () => {
       mockGetSession.mockResolvedValueOnce(null);
 
-      await expect(requireSession()).rejects.toThrow("NEXT_REDIRECT: /login");
-      expect(mockRedirect).toHaveBeenCalledWith("/login");
+      await expect(requireSession()).rejects.toThrow("NEXT_REDIRECT: /login?auth_error=session_required");
+      expect(mockRedirect).toHaveBeenCalledWith("/login?auth_error=session_required");
     });
 
     it("redirects to /login when session has no user", async () => {
       mockGetSession.mockResolvedValueOnce({ user: null });
 
-      await expect(requireSession()).rejects.toThrow("NEXT_REDIRECT: /login");
-      expect(mockRedirect).toHaveBeenCalledWith("/login");
+      await expect(requireSession()).rejects.toThrow("NEXT_REDIRECT: /login?auth_error=session_required");
+      expect(mockRedirect).toHaveBeenCalledWith("/login?auth_error=session_required");
     });
   });
 });

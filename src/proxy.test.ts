@@ -131,5 +131,20 @@ describe("Next.js 16 proxy request interceptor", () => {
       expect(response.status).toBe(200);
       expect(response.headers.get("location")).toBeNull();
     });
+
+    it("allows logged-in users to access /login when auth_error is present (breaks redirect loop)", () => {
+      const request = new NextRequest(
+        "http://localhost:3000/login?auth_error=session_required",
+        {
+          headers: {
+            cookie: "better-auth.session_token=stale_token_123",
+          },
+        }
+      );
+      const response = proxy(request);
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+    });
   });
 });

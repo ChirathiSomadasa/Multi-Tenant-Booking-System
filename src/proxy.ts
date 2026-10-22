@@ -22,9 +22,16 @@ export function proxy(request: NextRequest) {
   }
 
   // Fast redirect: logged-in users away from /login and /signup to /dashboard
+  // Exception: Do not redirect if explicitly flagged (prevents infinite redirect loops when a session is invalid)
+  const isAuthBypass =
+    request.nextUrl.searchParams.has("auth_error") ||
+    request.nextUrl.searchParams.has("logged_out") ||
+    request.nextUrl.searchParams.has("force");
+
   if (
     (pathname.startsWith("/login") || pathname.startsWith("/signup")) &&
-    hasSession
+    hasSession &&
+    !isAuthBypass
   ) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
