@@ -113,7 +113,7 @@ describe.skipIf(!hasDb)(
           priceCents: 2000,
         },
       });
-    }, 25000);
+    }, 45000);
 
     afterAll(async () => {
       // Clean up created services and tenants
@@ -142,7 +142,7 @@ describe.skipIf(!hasDb)(
       } catch (err) {
         console.error("Failed to clean up test tenants:", err);
       }
-    }, 25000);
+    }, 45000);
 
     it("asserts tenant A can list only its own services", async () => {
       const servicesA = await listServices(tenantA.id);

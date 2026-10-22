@@ -1,22 +1,49 @@
 import { redirect } from "next/navigation";
-// TODO: import Role from your generated Prisma client (check how other files import it)
-// TODO: import your Prisma client (check the name in src/lib, e.g. prisma.ts)
-// TODO: import requireSession from "@/lib/session"
+// Import Role and the Tenant type the same way your other files import Prisma types
+// (open src/lib/db.ts to see the generated-client path).
+import { Role, type Tenant } from "../../prisma/generated/client";
+import { db } from "@/lib/db";
+import { requireSession } from "@/lib/session";
 
-export async function requireTenantMember() {
-  // 1. Get the session with requireSession() (it redirects to /login if logged out).
-  // 2. Find the user's membership in the database:
-  //      where: userId = the session's user id
-  //      include: the tenant
-  // 3. If there is no membership, redirect("/onboarding").
-  // 4. Return { userId, tenantId, role, tenant }.
-  //
-  // NOTE: a user may belong to several tenants in future. For now take the first one
-  // and leave a comment where an "active tenant" choice will go later.
+export interface TenantContext {
+  userId: string;
+  tenantId: string;
+  role: Role;
+  tenant: Tenant;
 }
 
-export async function requireOwner() {
-  // 1. Call requireTenantMember().
-  // 2. If role is not Role.OWNER, stop (redirect to /dashboard or throw an error).
-  // 3. Return the same object.
+export async function requireTenantMember(): Promise<TenantContext> {
+  // Redirects to /login when logged out. Check what requireSession returns:
+  // hover over it in VS Code. Adjust session.user.id if the shape differs.
+  const session = await requireSession();
+  const userId = session.user.id;
+
+  // The tenant comes ONLY from the database, never from the URL, form or headers.
+  const membership = await db.membership.findFirst({
+    where: { userId },
+    include: { tenant: true },
+    // TODO (later): if a user can belong to several tenants, read an
+    // "active tenant" choice here. For now the oldest workspace wins,
+    // so the result is stable between requests.
+    orderBy: { tenant: { createdAt: "asc" } },
+  });
+
+  if (!membership) redirect("/onboarding");
+
+  return {
+    userId,
+    tenantId: membership.tenantId,
+    role: membership.role,
+    tenant: membership.tenant,
+  };
+}
+
+// Pages redirect, but actions that change data should THROW when forbidden,
+// so a blocked attempt is loud and easy to test.
+export async function requireOwner(): Promise<TenantContext> {
+  const ctx = await requireTenantMember();
+  if (ctx.role !== Role.OWNER) {
+    throw new Error("Forbidden: owner role required");
+  }
+  return ctx;
 }

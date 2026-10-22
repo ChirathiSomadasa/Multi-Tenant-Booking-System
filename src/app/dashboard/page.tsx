@@ -1,5 +1,7 @@
 import * as React from "react";
 
+export const instant = false;
+
 export default function DashboardPage() {
   return (
     <div className="space-y-4">

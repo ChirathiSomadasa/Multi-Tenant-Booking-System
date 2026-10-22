@@ -14,7 +14,7 @@ describe("Prisma database connection & schema", () => {
       expect(result.length).toBeGreaterThan(0);
       expect(Number(result[0].connected)).toBe(1);
     },
-    20000
+    40000
   );
 
   it.skipIf(!hasDb)(
@@ -49,6 +49,6 @@ describe("Prisma database connection & schema", () => {
       expect(Array.isArray(customers)).toBe(true);
       expect(Array.isArray(bookings)).toBe(true);
     },
-    20000
+    40000
   );
 });

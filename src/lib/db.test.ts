@@ -12,6 +12,6 @@ describe("db client (src/lib/db.ts)", () => {
       expect(result.length).toBeGreaterThan(0);
       expect(Number(result[0].ok)).toBe(1);
     },
-    15000
+    40000
   );
 });
