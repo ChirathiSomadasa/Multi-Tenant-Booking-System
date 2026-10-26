@@ -2,7 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { db } from "@/lib/db";
-import { listServices, getServiceById } from "@/lib/services";
+import {
+  listServices,
+  getServiceById,
+  createService,
+  updateService,
+  deleteService,
+} from "@/lib/services";
 
 /**
  * Load test settings from .env.test if present.
@@ -208,6 +214,97 @@ describe.skipIf(!hasDb)(
         "non-existent-service-id-123"
       );
       expect(result).toBeNull();
+    }, 20000);
+
+    it("creates a new service scoped strictly to the requesting tenant", async () => {
+      const newService = await createService(tenantA.id, {
+        name: "Express Blowout",
+        durationMin: 25,
+        bufferMin: 5,
+        priceCents: 2500,
+      });
+
+      expect(newService.id).toBeDefined();
+      expect(newService.tenantId).toBe(tenantA.id);
+      expect(newService.name).toBe("Express Blowout");
+      expect(newService.durationMin).toBe(25);
+      expect(newService.bufferMin).toBe(5);
+      expect(newService.priceCents).toBe(2500);
+      expect(newService.active).toBe(true);
+    }, 20000);
+
+    it("asserts updateService cannot update another tenant's service and leaves it unchanged", async () => {
+      const originalServiceB = await db.service.findUnique({
+        where: { id: serviceB.id },
+      });
+      expect(originalServiceB).not.toBeNull();
+
+      // Attempt to update serviceB using tenantA.id
+      const result = await updateService(tenantA.id, serviceB.id, {
+        name: "Hacked by Tenant A",
+        priceCents: 99999,
+      });
+
+      // Must return null
+      expect(result).toBeNull();
+
+      // Database record for serviceB must remain completely unchanged
+      const freshServiceB = await db.service.findUnique({
+        where: { id: serviceB.id },
+      });
+      expect(freshServiceB?.name).toBe(originalServiceB?.name);
+      expect(freshServiceB?.priceCents).toBe(originalServiceB?.priceCents);
+      expect(freshServiceB?.tenantId).toBe(tenantB.id);
+    }, 20000);
+
+    it("asserts updateService successfully updates own service", async () => {
+      const updated = await updateService(tenantA.id, serviceA.id, {
+        name: "Haircut & Luxury Styling",
+        durationMin: 60,
+        priceCents: 4500,
+      });
+
+      expect(updated).not.toBeNull();
+      expect(updated?.id).toBe(serviceA.id);
+      expect(updated?.name).toBe("Haircut & Luxury Styling");
+      expect(updated?.durationMin).toBe(60);
+      expect(updated?.priceCents).toBe(4500);
+    }, 20000);
+
+    it("asserts deleteService cannot delete another tenant's service and leaves active=true", async () => {
+      // Attempt to delete serviceB using tenantA.id
+      const result = await deleteService(tenantA.id, serviceB.id);
+      expect(result).toBeNull();
+
+      // Database record for serviceB must remain active
+      const freshServiceB = await db.service.findUnique({
+        where: { id: serviceB.id },
+      });
+      expect(freshServiceB?.active).toBe(true);
+    }, 20000);
+
+    it("asserts deleteService soft-deletes own service (sets active=false) and excludes from active list", async () => {
+      const result = await deleteService(tenantA.id, serviceA.id);
+      expect(result).not.toBeNull();
+      expect(result?.id).toBe(serviceA.id);
+      expect(result?.active).toBe(false);
+
+      // Verify database record has active = false
+      const dbRecord = await db.service.findUnique({
+        where: { id: serviceA.id },
+      });
+      expect(dbRecord?.active).toBe(false);
+
+      // Verify active listServices excludes the soft-deleted service
+      const activeServices = await listServices(tenantA.id);
+      const foundInActive = activeServices.find((s) => s.id === serviceA.id);
+      expect(foundInActive).toBeUndefined();
+
+      // Verify includeInactive: true includes it
+      const allServices = await listServices(tenantA.id, true);
+      const foundInAll = allServices.find((s) => s.id === serviceA.id);
+      expect(foundInAll).toBeDefined();
+      expect(foundInAll?.active).toBe(false);
     }, 20000);
   }
 );

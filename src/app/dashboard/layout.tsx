@@ -18,14 +18,31 @@ export default async function DashboardLayout({
       {/* Shell Header */}
       <header className="border-border/60 bg-background/95 sticky top-0 z-40 w-full border-b backdrop-blur-md">
         <div className="container mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5 font-bold">
-            <div className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-xl shadow-sm">
-              <Calendar className="size-5" />
-            </div>
-            <span className="text-xl font-extrabold tracking-tight">
-              BookEase
-            </span>
-          </Link>
+          <div className="flex items-center gap-8">
+            <Link href="/" className="flex items-center gap-2.5 font-bold">
+              <div className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-xl shadow-sm">
+                <Calendar className="size-5" />
+              </div>
+              <span className="text-xl font-extrabold tracking-tight">
+                BookEase
+              </span>
+            </Link>
+
+            <nav className="flex items-center gap-5 text-sm font-medium">
+              <Link
+                href="/dashboard"
+                className="text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Overview
+              </Link>
+              <Link
+                href="/dashboard/services"
+                className="text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Services
+              </Link>
+            </nav>
+          </div>
 
           <div className="flex items-center gap-4">
             <span className="text-muted-foreground text-sm font-medium">
