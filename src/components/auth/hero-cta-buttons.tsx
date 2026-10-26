@@ -6,21 +6,43 @@ import { buttonVariants } from "@/components/ui/button";
 import { useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
-export function HeroCtaButtons() {
+interface HeroCtaButtonsProps {
+  className?: string;
+  align?: "center" | "left";
+}
+
+export function HeroCtaButtons({ className, align = "center" }: HeroCtaButtonsProps = {}) {
   const { data: session, isPending } = useSession();
+
+  const alignmentClasses =
+    align === "left"
+      ? "items-center sm:items-start justify-center sm:justify-start"
+      : "items-center justify-center";
 
   if (isPending) {
     return (
-      <div className="flex w-full max-w-md flex-col items-center justify-center gap-3.5 pt-2 sm:flex-row">
-        <div className="bg-muted/50 h-12 w-48 animate-pulse rounded-xl" />
-        <div className="bg-muted/50 h-12 w-48 animate-pulse rounded-xl" />
+      <div
+        className={cn(
+          "flex w-full max-w-md flex-col gap-3.5 pt-2 sm:flex-row",
+          alignmentClasses,
+          className
+        )}
+      >
+        <div className="bg-muted/50 h-12 w-full sm:w-48 animate-pulse rounded-xl" />
+        <div className="bg-muted/50 h-12 w-full sm:w-48 animate-pulse rounded-xl" />
       </div>
     );
   }
 
   if (session?.user) {
     return (
-      <div className="flex w-full max-w-md flex-col items-center justify-center gap-3.5 pt-2 sm:flex-row">
+      <div
+        className={cn(
+          "flex w-full max-w-md flex-col gap-3.5 pt-2 sm:flex-row",
+          alignmentClasses,
+          className
+        )}
+      >
         <Link
           href="/dashboard"
           className={cn(
@@ -37,7 +59,13 @@ export function HeroCtaButtons() {
   }
 
   return (
-    <div className="flex w-full max-w-md flex-col items-center justify-center gap-3.5 pt-2 sm:flex-row">
+    <div
+      className={cn(
+        "flex w-full max-w-md flex-col gap-3.5 pt-2 sm:flex-row",
+        alignmentClasses,
+        className
+      )}
+    >
       <Link
         href="/signup"
         className={cn(
