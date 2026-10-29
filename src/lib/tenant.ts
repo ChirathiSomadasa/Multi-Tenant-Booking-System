@@ -8,6 +8,7 @@ import { requireSession } from "@/lib/session";
 export interface TenantContext {
   userId: string;
   tenantId: string;
+  membershipId: string;
   role: Role;
   tenant: Tenant;
 }
@@ -33,6 +34,7 @@ export async function requireTenantMember(): Promise<TenantContext> {
   return {
     userId,
     tenantId: membership.tenantId,
+    membershipId: membership.id,
     role: membership.role,
     tenant: membership.tenant,
   };

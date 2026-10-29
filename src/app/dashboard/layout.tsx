@@ -41,6 +41,12 @@ export default async function DashboardLayout({
               >
                 Services
               </Link>
+              <Link
+                href="/dashboard/settings"
+                className="text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Settings
+              </Link>
             </nav>
           </div>
 
