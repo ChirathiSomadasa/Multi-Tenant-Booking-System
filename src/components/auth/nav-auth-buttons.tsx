@@ -7,14 +7,28 @@ import { useSession } from "@/lib/auth-client";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { cn } from "@/lib/utils";
 
-export function NavAuthButtons() {
+interface NavAuthButtonsProps {
+  isOverHero?: boolean;
+}
+
+export function NavAuthButtons({ isOverHero = false }: NavAuthButtonsProps = {}) {
   const { data: session, isPending } = useSession();
 
   if (isPending) {
     return (
       <div className="flex items-center gap-3">
-        <div className="bg-muted/50 h-8 w-16 animate-pulse rounded-xl" />
-        <div className="bg-muted/50 h-8 w-24 animate-pulse rounded-xl" />
+        <div
+          className={cn(
+            "h-8 w-16 animate-pulse rounded-xl",
+            isOverHero ? "bg-white/20" : "bg-muted/50"
+          )}
+        />
+        <div
+          className={cn(
+            "h-8 w-24 animate-pulse rounded-xl",
+            isOverHero ? "bg-white/20" : "bg-muted/50"
+          )}
+        />
       </div>
     );
   }
@@ -35,7 +49,12 @@ export function NavAuthButtons() {
         <SignOutButton
           variant="ghost"
           size="sm"
-          className="hover:bg-muted/80 rounded-xl text-xs font-semibold sm:text-sm"
+          className={cn(
+            "rounded-xl text-xs font-semibold sm:text-sm transition-colors",
+            isOverHero
+              ? "text-white/90 hover:text-white hover:bg-white/15"
+              : "hover:bg-muted/80 text-foreground"
+          )}
         />
       </div>
     );
@@ -47,7 +66,10 @@ export function NavAuthButtons() {
         href="/login"
         className={cn(
           buttonVariants({ variant: "ghost", size: "sm" }),
-          "hover:bg-muted/80 rounded-xl text-xs font-semibold sm:text-sm"
+          "rounded-xl text-xs font-semibold sm:text-sm transition-colors",
+          isOverHero
+            ? "text-white/90 hover:text-white hover:bg-white/15"
+            : "hover:bg-muted/80 text-foreground"
         )}
       >
         Log in

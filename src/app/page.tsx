@@ -6,11 +6,11 @@ import {
   Globe,
   ShieldCheck,
   Mail,
-  Check,
   Sparkles,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { NavAuthButtons } from "@/components/auth/nav-auth-buttons";
+import { LandingNavbar } from "@/components/landing/landing-navbar";
+import { HeroSlideshow } from "@/components/landing/hero-slideshow";
 import { HeroCtaButtons } from "@/components/auth/hero-cta-buttons";
 import { AuthErrorBanner } from "@/components/auth/auth-error-banner";
 
@@ -22,214 +22,13 @@ export default function Home() {
         <AuthErrorBanner />
       </Suspense>
 
-      {/* Decorative ambient background glows */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 size-[650px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-primary/10 via-indigo-500/10 to-sky-400/10 blur-[130px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-[600px] -left-48 size-[500px] rounded-full bg-indigo-500/5 blur-[120px]"
-      />
-
-      {/* 1. Sticky Navigation Bar */}
-      <header className="sticky top-0 z-40 w-full border-b border-border/50 bg-background/80 backdrop-blur-xl transition-all">
-        <div className="container mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          {/* Logo */}
-          <Link
-            href="/"
-            className="group flex items-center gap-2.5 text-lg font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg"
-          >
-            <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-primary/80 text-primary-foreground shadow-sm shadow-primary/20 transition-transform group-hover:scale-105">
-              <Calendar className="size-5" />
-            </div>
-            <span className="bg-gradient-to-r from-foreground via-foreground/90 to-foreground/70 bg-clip-text text-xl font-extrabold tracking-tight">
-              BookEase
-            </span>
-          </Link>
-
-          {/* Navigation Links */}
-          <nav
-            aria-label="Main Navigation"
-            className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex"
-          >
-            <a
-              href="#features"
-              className="transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md px-1.5 py-0.5"
-            >
-              Features
-            </a>
-            <a
-              href="#how-it-works"
-              className="transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md px-1.5 py-0.5"
-            >
-              How it works
-            </a>
-          </nav>
-
-          {/* Session-Aware Auth Buttons */}
-          <NavAuthButtons />
-        </div>
-      </header>
+      {/* 1. Fixed Transparent / Blurred Navigation Bar */}
+      <LandingNavbar />
 
       {/* Main Content */}
       <main className="flex-1">
-        {/* 2. Hero Section (Two Columns on Desktop) */}
-        <section className="container mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 sm:pt-20 sm:pb-24">
-          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-8">
-            {/* Left Column: Value Proposition & Call to Action */}
-            <div className="flex flex-col items-center text-center lg:col-span-7 lg:items-start lg:text-left">
-              {/* Badge */}
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary shadow-sm backdrop-blur-md">
-                <span className="size-2 rounded-full bg-primary animate-pulse" />
-                <span>Booking for local businesses</span>
-              </div>
-
-              {/* H1 Headline */}
-              <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-foreground leading-[1.12]">
-                Let customers book you{" "}
-                <span className="bg-gradient-to-r from-primary via-indigo-600 to-purple-600 bg-clip-text text-transparent">
-                  in seconds
-                </span>
-              </h1>
-
-              {/* Subheading */}
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Create your workspace, set your weekly hours, and give clients a
-                clean, fast booking page that runs 24/7 without scheduling conflicts.
-              </p>
-
-              {/* CTA Buttons Island */}
-              <div className="mt-8 w-full">
-                <HeroCtaButtons align="left" />
-              </div>
-
-              {/* Reassurance Copy */}
-              <p className="mt-3 text-xs font-medium text-muted-foreground/80">
-                Free to start · No card needed
-              </p>
-            </div>
-
-            {/* Right Column: Decorative Booking Card Mockup (Tailwind Only, Zero Images) */}
-            <div className="w-full lg:col-span-5" aria-label="Interactive Booking Preview Demonstration">
-              <div className="relative mx-auto max-w-md rounded-2xl border border-border/80 bg-card p-5 shadow-xl sm:p-6">
-                {/* Business Info Header */}
-                <div className="flex items-center justify-between border-b border-border/60 pb-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="size-2 rounded-full bg-emerald-500" />
-                      <h3 className="text-sm font-bold text-foreground">
-                        Sunrise Studio
-                      </h3>
-                    </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Hair & Grooming · Asia/Colombo
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                    Open Now
-                  </span>
-                </div>
-
-                {/* Service Selection Mockup */}
-                <div className="mt-4 space-y-2">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Select a service
-                  </p>
-                  {/* Selected Service */}
-                  <div className="flex items-center justify-between rounded-xl border border-primary bg-primary/5 p-3 text-left transition-colors">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                        <Check className="size-3 stroke-[3]" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-foreground">
-                          Signature Haircut
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          45 min duration
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-xs font-extrabold text-primary">$45</span>
-                  </div>
-
-                  {/* Secondary Service */}
-                  <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-3 text-left opacity-75">
-                    <div className="flex items-center gap-2.5">
-                      <div className="size-5 rounded-full border border-border/80" />
-                      <div>
-                        <p className="text-xs font-medium text-foreground">
-                          Beard Styling & Trim
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          20 min duration
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      $25
-                    </span>
-                  </div>
-                </div>
-
-                {/* Date Strip Mockup */}
-                <div className="mt-4">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Available Dates
-                  </p>
-                  <div className="mt-2 grid grid-cols-4 gap-2">
-                    <div className="flex flex-col items-center rounded-lg border border-border/60 bg-muted/20 py-1.5 text-center">
-                      <span className="text-[10px] text-muted-foreground">Mon</span>
-                      <span className="text-xs font-bold text-foreground">27</span>
-                    </div>
-                    <div className="flex flex-col items-center rounded-lg border border-primary bg-primary text-primary-foreground py-1.5 text-center shadow-sm">
-                      <span className="text-[10px] font-medium text-primary-foreground/90">
-                        Tue
-                      </span>
-                      <span className="text-xs font-extrabold">28</span>
-                    </div>
-                    <div className="flex flex-col items-center rounded-lg border border-border/60 bg-muted/20 py-1.5 text-center">
-                      <span className="text-[10px] text-muted-foreground">Wed</span>
-                      <span className="text-xs font-bold text-foreground">29</span>
-                    </div>
-                    <div className="flex flex-col items-center rounded-lg border border-border/60 bg-muted/20 py-1.5 text-center">
-                      <span className="text-[10px] text-muted-foreground">Thu</span>
-                      <span className="text-xs font-bold text-foreground">30</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Time Slots Mockup */}
-                <div className="mt-4">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Available Times (UTC+05:30)
-                  </p>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    <div className="rounded-lg border border-border/60 bg-muted/20 py-1.5 text-center text-xs font-medium text-foreground">
-                      09:30 AM
-                    </div>
-                    <div className="rounded-lg border border-primary bg-primary/10 py-1.5 text-center text-xs font-bold text-primary ring-1 ring-primary">
-                      11:00 AM
-                    </div>
-                    <div className="rounded-lg border border-border/60 bg-muted/20 py-1.5 text-center text-xs font-medium text-foreground">
-                      02:15 PM
-                    </div>
-                  </div>
-                </div>
-
-                {/* Confirm Action Button */}
-                <button
-                  type="button"
-                  disabled
-                  className="mt-5 w-full rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground shadow-sm transition-opacity hover:opacity-95 disabled:opacity-90"
-                >
-                  Confirm Appointment
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* 2. Full-Screen Background Image Slideshow Hero */}
+        <HeroSlideshow />
 
         {/* 3. Features Grid Section (4 Cards) */}
         <section
@@ -402,7 +201,7 @@ export default function Home() {
                 appointments on BookEase. Free to start, no card required.
               </p>
               <div className="pt-3">
-                <HeroCtaButtons align="center" />
+                <HeroCtaButtons align="center" variant="hero" />
               </div>
             </div>
           </div>

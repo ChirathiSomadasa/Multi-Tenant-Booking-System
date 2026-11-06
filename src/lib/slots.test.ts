@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { db } from "@/lib/db";
 import { getSlotsForDay } from "./slots";
-import { loadTestEnvIfPresent } from "./services.test";
+import { loadTestEnvIfPresent } from "./test-env";
 
 loadTestEnvIfPresent();
 

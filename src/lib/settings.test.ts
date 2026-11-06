@@ -5,7 +5,7 @@ import {
   getMemberAvailability,
   saveMemberAvailability,
 } from "./settings";
-import { loadTestEnvIfPresent } from "./services.test";
+import { loadTestEnvIfPresent } from "./test-env";
 
 loadTestEnvIfPresent();
 
