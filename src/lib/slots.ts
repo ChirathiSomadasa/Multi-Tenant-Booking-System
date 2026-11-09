@@ -1,11 +1,12 @@
 import { db } from "@/lib/db";
-import { BookingStatus, Role } from "../../prisma/generated/client";
+import { BookingStatus, Role, Prisma } from "../../prisma/generated/client";
 import { getAvailableSlots, localMinuteToUtcDate } from "@/lib/availability";
 
 export interface GetSlotsForDayOptions {
   now?: Date;
   stepMin?: number;
   minNoticeMin?: number;
+  tx?: Prisma.TransactionClient;
 }
 
 /**
@@ -15,7 +16,7 @@ export interface GetSlotsForDayOptions {
  * @param tenantId - The tenant's unique identifier.
  * @param serviceId - The requested service ID (must belong to this tenant).
  * @param dateStr - Target date formatted as 'YYYY-MM-DD' (tenant-local).
- * @param options - Optional overrides for current time, step size, and minimum notice.
+ * @param options - Optional overrides for current time, step size, minimum notice, and transaction client.
  * @returns Array of available slot start times as UTC Dates.
  */
 export async function getSlotsForDay(
@@ -24,6 +25,8 @@ export async function getSlotsForDay(
   dateStr: string,
   options?: GetSlotsForDayOptions
 ): Promise<Date[]> {
+  const client = options?.tx ?? db;
+
   // 1. Validate date format (YYYY-MM-DD)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     return [];
@@ -39,7 +42,7 @@ export async function getSlotsForDay(
   }
 
   // 2. Load tenant to retrieve local IANA timezone
-  const tenant = await db.tenant.findUnique({
+  const tenant = await client.tenant.findUnique({
     where: { id: tenantId },
     select: { id: true, timezone: true },
   });
@@ -49,7 +52,7 @@ export async function getSlotsForDay(
   }
 
   // 3. Load active service ensuring strict tenant scoping
-  const service = await db.service.findFirst({
+  const service = await client.service.findFirst({
     where: {
       id: serviceId,
       tenantId,
@@ -67,7 +70,7 @@ export async function getSlotsForDay(
   }
 
   // 4. Find the owner membership for this tenant
-  const ownerMembership = await db.membership.findFirst({
+  const ownerMembership = await client.membership.findFirst({
     where: {
       tenantId,
       role: Role.OWNER,
@@ -88,7 +91,7 @@ export async function getSlotsForDay(
   const dayOfWeek = new Date(Date.UTC(year, month - 1, day, 12, 0, 0)).getUTCDay();
 
   // 6. Query owner's weekly availability windows for this weekday
-  const windows = await db.availability.findMany({
+  const windows = await client.availability.findMany({
     where: {
       membershipId: ownerMembership.id,
       dayOfWeek,
@@ -111,7 +114,7 @@ export async function getSlotsForDay(
   const dayEndUtc = localMinuteToUtcDate(dateStr, 1440, tenant.timezone);
 
   // 8. Query non-cancelled bookings overlapping this day
-  const bookings = await db.booking.findMany({
+  const bookings = await client.booking.findMany({
     where: {
       tenantId,
       membershipId: ownerMembership.id,
@@ -126,7 +129,7 @@ export async function getSlotsForDay(
   });
 
   // 9. Query TimeOff rows overlapping this day
-  const timeOffs = await db.timeOff.findMany({
+  const timeOffs = await client.timeOff.findMany({
     where: {
       membershipId: ownerMembership.id,
       startsAt: { lt: dayEndUtc },
