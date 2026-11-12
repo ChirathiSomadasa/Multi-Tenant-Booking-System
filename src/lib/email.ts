@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import { Resend } from "resend";
 
 export interface SendBookingConfirmationParams {
@@ -19,12 +20,14 @@ export interface SendEmailResult {
 }
 
 /**
- * Sends a booking confirmation email to the customer using Resend.
+ * Sends a booking confirmation email to the customer.
+ *
+ * Supported providers:
+ * 1. Nodemailer via Gmail SMTP (SMTP_USER + SMTP_PASS) - 100% free, sends to any recipient without domain verification.
+ * 2. Resend API (RESEND_API_KEY) - optional alternative.
  *
  * Fallback behavior:
- * - If RESEND_API_KEY is not configured, logs a notice and skips without throwing.
- * - From address defaults to process.env.EMAIL_FROM or 'onboarding@resend.dev'.
- * - App URL defaults to process.env.NEXT_PUBLIC_APP_URL or 'http://localhost:3000'.
+ * - If neither SMTP nor Resend is configured, logs a notice and skips without throwing.
  */
 export async function sendBookingConfirmation({
   to,
@@ -36,16 +39,26 @@ export async function sendBookingConfirmation({
   tenantSlug,
   cancelToken,
 }: SendBookingConfirmationParams): Promise<SendEmailResult> {
-  const apiKey = process.env.RESEND_API_KEY;
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+  const resendApiKey = process.env.RESEND_API_KEY;
 
-  if (!apiKey || apiKey.trim() === "") {
+  const hasSmtp = Boolean(
+    smtpUser &&
+      smtpPass &&
+      smtpUser.trim() !== "" &&
+      smtpPass.trim() !== ""
+  );
+  const hasResend = Boolean(resendApiKey && resendApiKey.trim() !== "");
+
+  if (!hasSmtp && !hasResend) {
     console.log(
-      `[email] RESEND_API_KEY is missing. Skipping confirmation email to ${to} for ${businessName}.`
+      `[email] Neither SMTP_USER/SMTP_PASS nor RESEND_API_KEY is configured. Skipping confirmation email to ${to} for ${businessName}.`
     );
     return { ok: true, skipped: true };
   }
 
-  const from = process.env.EMAIL_FROM || "onboarding@resend.dev";
+  const from = process.env.EMAIL_FROM || smtpUser || "onboarding@resend.dev";
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const cancelUrl = `${baseUrl.replace(/\/$/, "")}/b/${tenantSlug}/cancel/${cancelToken}`;
 
@@ -66,6 +79,7 @@ export async function sendBookingConfirmation({
     formattedDateTime = startsAt.toUTCString();
   }
 
+  const subject = `Booking Confirmed: ${serviceName} with ${businessName}`;
   const htmlContent = `
 <!DOCTYPE html>
 <html>
@@ -112,24 +126,55 @@ export async function sendBookingConfirmation({
 </html>
   `.trim();
 
-  try {
-    const resend = new Resend(apiKey);
-    const { data, error } = await resend.emails.send({
-      from,
-      to,
-      subject: `Booking Confirmed: ${serviceName} with ${businessName}`,
-      html: htmlContent,
-    });
+  // Option 1: Send via Nodemailer (Gmail SMTP)
+  if (hasSmtp && smtpUser && smtpPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        service: "gmail",
+        auth: {
+          user: smtpUser.trim(),
+          pass: smtpPass.trim().replace(/\s+/g, ""),
+        },
+      });
 
-    if (error) {
-      console.error("[email] Resend API error:", error);
-      return { ok: false, error: error.message };
+      const info = await transporter.sendMail({
+        from,
+        to,
+        subject,
+        html: htmlContent,
+      });
+
+      return { ok: true, id: info.messageId };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("[email] Nodemailer SMTP error:", message);
+      return { ok: false, error: message };
     }
-
-    return { ok: true, id: data?.id };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.error("[email] Unexpected error sending email via Resend:", message);
-    return { ok: false, error: message };
   }
+
+  // Option 2: Send via Resend API
+  if (hasResend && resendApiKey) {
+    try {
+      const resend = new Resend(resendApiKey);
+      const { data, error } = await resend.emails.send({
+        from,
+        to,
+        subject,
+        html: htmlContent,
+      });
+
+      if (error) {
+        console.error("[email] Resend API error:", error);
+        return { ok: false, error: error.message };
+      }
+
+      return { ok: true, id: data?.id };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("[email] Unexpected error sending email via Resend:", message);
+      return { ok: false, error: message };
+    }
+  }
+
+  return { ok: true, skipped: true };
 }
