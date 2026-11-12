@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import dns from "node:dns";
 
 /**
  * Load test settings from .env.test if present.
@@ -8,6 +9,15 @@ import path from "node:path";
 export function loadTestEnvIfPresent(
   filePath: string = path.resolve(process.cwd(), ".env.test")
 ) {
+  // Configure DNS resolution to prefer IPv4 on Windows/Node environments
+  if (typeof dns.setDefaultResultOrder === "function") {
+    try {
+      dns.setDefaultResultOrder("ipv4first");
+    } catch {
+      // Ignore if not supported
+    }
+  }
+
   if (fs.existsSync(filePath)) {
     const content = fs.readFileSync(filePath, "utf-8");
     for (const line of content.split("\n")) {

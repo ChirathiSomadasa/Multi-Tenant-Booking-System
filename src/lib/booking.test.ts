@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { db } from "@/lib/db";
-import { createBooking, getBookingByCancelToken } from "./booking";
+import {
+  createBooking,
+  getBookingByCancelToken,
+  cancelBookingByToken,
+} from "./booking";
 import { loadTestEnvIfPresent } from "./test-env";
 
 loadTestEnvIfPresent();
@@ -155,8 +159,6 @@ describe.skipIf(!hasDb)(
       } catch (err) {
         console.error("User cleanup error in booking.test.ts:", err);
       }
-
-      await db.$disconnect();
     });
 
     it("two parallel createBooking calls for the same slot give exactly one success", async () => {
@@ -301,6 +303,93 @@ describe.skipIf(!hasDb)(
         tenantB.slug
       );
       expect(wrongTenant).toBeNull();
+    });
+
+    it("cancelBookingByToken cancels confirmed booking and frees the slot", async () => {
+      const slotIso = `${testDate}T15:30:00.000Z`;
+
+      // 1. Create booking
+      const bookRes = await createBooking({
+        tenantSlug: tenantA.slug,
+        serviceId: serviceA.id,
+        startsAtISO: slotIso,
+        name: "Cancel Test User",
+        email: "canceltest@example.com",
+        now: testNow,
+      });
+
+      expect(bookRes.ok).toBe(true);
+      if (!bookRes.ok) return;
+
+      const cancelToken = bookRes.booking.cancelToken;
+
+      // 2. Cancel at a time well before 2 hours (e.g. 5 hours before start)
+      const fiveHoursBefore = new Date("2026-06-15T10:30:00.000Z");
+      const cancelRes = await cancelBookingByToken(
+        cancelToken,
+        tenantA.slug,
+        fiveHoursBefore
+      );
+
+      expect(cancelRes.ok).toBe(true);
+      if (cancelRes.ok) {
+        expect(cancelRes.booking.status).toBe("CANCELLED");
+      }
+
+      // 3. Attempting to cancel again returns ALREADY_CANCELLED
+      const repeatCancel = await cancelBookingByToken(
+        cancelToken,
+        tenantA.slug,
+        fiveHoursBefore
+      );
+      expect(repeatCancel.ok).toBe(false);
+      if (!repeatCancel.ok) {
+        expect(repeatCancel.reason).toBe("ALREADY_CANCELLED");
+      }
+
+      // 4. Verify the slot is now free again and can be booked by someone else!
+      const rebookRes = await createBooking({
+        tenantSlug: tenantA.slug,
+        serviceId: serviceA.id,
+        startsAtISO: slotIso,
+        name: "New Client After Cancel",
+        email: "newclient@example.com",
+        now: testNow,
+      });
+
+      expect(rebookRes.ok).toBe(true);
+    });
+
+    it("cancelBookingByToken enforces the 2-hour cutoff rule", async () => {
+      const slotIso = `${testDate}T16:00:00.000Z`;
+
+      // 1. Create booking for 16:00
+      const bookRes = await createBooking({
+        tenantSlug: tenantA.slug,
+        serviceId: serviceA.id,
+        startsAtISO: slotIso,
+        name: "Late Cancel User",
+        email: "late@example.com",
+        now: testNow,
+      });
+
+      expect(bookRes.ok).toBe(true);
+      if (!bookRes.ok) return;
+
+      const cancelToken = bookRes.booking.cancelToken;
+
+      // 2. Try cancelling at 14:30 (only 1.5 hours before 16:00) -> should be rejected!
+      const ninetyMinutesBefore = new Date("2026-06-15T14:30:00.000Z");
+      const lateCancelRes = await cancelBookingByToken(
+        cancelToken,
+        tenantA.slug,
+        ninetyMinutesBefore
+      );
+
+      expect(lateCancelRes.ok).toBe(false);
+      if (!lateCancelRes.ok) {
+        expect(lateCancelRes.reason).toBe("TOO_LATE");
+      }
     });
   }
 );
