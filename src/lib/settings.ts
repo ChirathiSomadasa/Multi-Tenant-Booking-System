@@ -62,43 +62,46 @@ export async function saveMemberAvailability(
   membershipId: string,
   ranges: { dayOfWeek: number; startMinute: number; endMinute: number }[]
 ): Promise<Availability[]> {
-  return db.$transaction(async (tx) => {
-    // 1. Verify membership belongs to this tenant
-    const membership = await tx.membership.findFirst({
-      where: {
-        id: membershipId,
-        tenantId,
-      },
-    });
-
-    if (!membership) {
-      throw new Error("Membership not found for this tenant");
-    }
-
-    // 2. Remove all previous availability for this member
-    await tx.availability.deleteMany({
-      where: { membershipId },
-    });
-
-    // 3. Insert the new ranges if provided
-    if (ranges.length > 0) {
-      await tx.availability.createMany({
-        data: ranges.map((r) => ({
-          membershipId,
-          dayOfWeek: r.dayOfWeek,
-          startMinute: r.startMinute,
-          endMinute: r.endMinute,
-        })),
+  return db.$transaction(
+    async (tx) => {
+      // 1. Verify membership belongs to this tenant
+      const membership = await tx.membership.findFirst({
+        where: {
+          id: membershipId,
+          tenantId,
+        },
       });
-    }
 
-    // 4. Return the fresh availability schedule
-    return tx.availability.findMany({
-      where: { membershipId },
-      orderBy: [
-        { dayOfWeek: "asc" },
-        { startMinute: "asc" },
-      ],
-    });
-  });
+      if (!membership) {
+        throw new Error("Membership not found for this tenant");
+      }
+
+      // 2. Remove all previous availability for this member
+      await tx.availability.deleteMany({
+        where: { membershipId },
+      });
+
+      // 3. Insert the new ranges if provided
+      if (ranges.length > 0) {
+        await tx.availability.createMany({
+          data: ranges.map((r) => ({
+            membershipId,
+            dayOfWeek: r.dayOfWeek,
+            startMinute: r.startMinute,
+            endMinute: r.endMinute,
+          })),
+        });
+      }
+
+      // 4. Return the fresh availability schedule
+      return tx.availability.findMany({
+        where: { membershipId },
+        orderBy: [
+          { dayOfWeek: "asc" },
+          { startMinute: "asc" },
+        ],
+      });
+    },
+    { maxWait: 15000, timeout: 30000 }
+  );
 }

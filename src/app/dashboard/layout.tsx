@@ -36,6 +36,12 @@ export default async function DashboardLayout({
                 Overview
               </Link>
               <Link
+                href="/dashboard/bookings"
+                className="text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Bookings
+              </Link>
+              <Link
                 href="/dashboard/services"
                 className="text-muted-foreground hover:text-foreground transition-colors"
               >

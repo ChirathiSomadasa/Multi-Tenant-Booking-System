@@ -20,25 +20,14 @@ describe("Prisma database connection & schema", () => {
   it.skipIf(!hasDb)(
     "can query all core domain tables in Neon Postgres",
     async () => {
-      const [
-        tenants,
-        users,
-        memberships,
-        services,
-        availabilities,
-        timeOffs,
-        customers,
-        bookings,
-      ] = await Promise.all([
-        prisma.tenant.findMany(),
-        prisma.user.findMany(),
-        prisma.membership.findMany(),
-        prisma.service.findMany(),
-        prisma.availability.findMany(),
-        prisma.timeOff.findMany(),
-        prisma.customer.findMany(),
-        prisma.booking.findMany(),
-      ]);
+      const tenants = await prisma.tenant.findMany({ take: 5 });
+      const users = await prisma.user.findMany({ take: 5 });
+      const memberships = await prisma.membership.findMany({ take: 5 });
+      const services = await prisma.service.findMany({ take: 5 });
+      const availabilities = await prisma.availability.findMany({ take: 5 });
+      const timeOffs = await prisma.timeOff.findMany({ take: 5 });
+      const customers = await prisma.customer.findMany({ take: 5 });
+      const bookings = await prisma.booking.findMany({ take: 5 });
 
       expect(Array.isArray(tenants)).toBe(true);
       expect(Array.isArray(users)).toBe(true);

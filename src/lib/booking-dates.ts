@@ -93,3 +93,42 @@ export function formatPrice(priceCents: number): string {
   const dollars = (priceCents / 100).toFixed(2);
   return `$${dollars}`;
 }
+
+/**
+ * Formats appointment start and end times in the tenant's timezone.
+ */
+export function formatBookingDateTime(
+  startsAt: Date,
+  endsAt: Date,
+  timezone: string
+): {
+  dateStr: string;
+  timeStr: string;
+} {
+  try {
+    const dateFormatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+
+    const timeFormatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+
+    return {
+      dateStr: dateFormatter.format(startsAt),
+      timeStr: `${timeFormatter.format(startsAt)} – ${timeFormatter.format(endsAt)}`,
+    };
+  } catch {
+    return {
+      dateStr: startsAt.toISOString().slice(0, 10),
+      timeStr: `${startsAt.toISOString().slice(11, 16)} – ${endsAt.toISOString().slice(11, 16)} UTC`,
+    };
+  }
+}
