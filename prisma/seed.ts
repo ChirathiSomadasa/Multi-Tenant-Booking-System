@@ -4,16 +4,16 @@ import { Role } from "./generated/client";
 async function main() {
   console.log("Seeding database...");
 
-  // 1. Tenant: Sunrise Salon
+  // 1. Demo Tenant: Sunrise Salon
   const tenant = await db.tenant.upsert({
-    where: { slug: "sunrise-salon" },
+    where: { slug: "demo-salon" },
     update: {
       name: "Sunrise Salon",
       timezone: "Asia/Colombo",
     },
     create: {
       name: "Sunrise Salon",
-      slug: "sunrise-salon",
+      slug: "demo-salon",
       timezone: "Asia/Colombo",
     },
   });
@@ -71,46 +71,58 @@ async function main() {
   });
   console.log(` Memberships created for Owner and Staff`);
 
-  // 4. Services (Haircut 45m, Colour 90m, Trim 20m)
-  // Delete existing services for this tenant to ensure a clean idempotent state
-  await db.service.deleteMany({
-    where: { tenantId: tenant.id },
-  });
+  // 4. Services (4 services, upserted by name so re-runs stay safe with existing bookings)
+  const demoServices = [
+    {
+      name: "Signature Haircut",
+      durationMin: 45,
+      bufferMin: 15,
+      priceCents: 250000, // Rs. 2500.00
+    },
+    {
+      name: "Hair Colour & Gloss",
+      durationMin: 90,
+      bufferMin: 15,
+      priceCents: 650000, // Rs. 6500.00
+    },
+    {
+      name: "Express Trim",
+      durationMin: 20,
+      bufferMin: 10,
+      priceCents: 120000, // Rs. 1200.00
+    },
+    {
+      name: "Deep Conditioning Spa",
+      durationMin: 60,
+      bufferMin: 15,
+      priceCents: 400000, // Rs. 4000.00
+    },
+  ];
 
-  await db.service.createMany({
-    data: [
-      {
-        tenantId: tenant.id,
-        name: "Haircut",
-        durationMin: 45,
-        bufferMin: 15,
-        priceCents: 3500, // $35.00
-        active: true,
-      },
-      {
-        tenantId: tenant.id,
-        name: "Colour",
-        durationMin: 90,
-        bufferMin: 15,
-        priceCents: 8500, // $85.00
-        active: true,
-      },
-      {
-        tenantId: tenant.id,
-        name: "Trim",
-        durationMin: 20,
-        bufferMin: 10,
-        priceCents: 2000, // $20.00
-        active: true,
-      },
-    ],
-  });
-  console.log(`Services: Haircut (45m), Colour (90m), Trim (20m)`);
+  for (const svc of demoServices) {
+    const existingService = await db.service.findFirst({
+      where: { tenantId: tenant.id, name: svc.name },
+    });
 
-  // 5. Monday-Friday 09:00 - 17:00 availability for both staff
+    if (existingService) {
+      await db.service.update({
+        where: { id: existingService.id },
+        data: { ...svc, active: true },
+      });
+    } else {
+      await db.service.create({
+        data: { tenantId: tenant.id, ...svc, active: true },
+      });
+    }
+  }
+  console.log(
+    `Services: ${demoServices.map((s) => `${s.name} (${s.durationMin}m)`).join(", ")}`
+  );
+
+  // 5. Monday-Saturday 09:00 - 17:00 availability for owner (and staff)
   // 09:00 = 9 * 60 = 540 min from midnight
   // 17:00 = 17 * 60 = 1020 min from midnight
-  const weekdays = [1, 2, 3, 4, 5]; // Mon, Tue, Wed, Thu, Fri
+  const weekdays = [1, 2, 3, 4, 5, 6]; // Mon, Tue, Wed, Thu, Fri, Sat
   const membershipIds = [ownerMembership.id, staffMembership.id];
 
   await db.availability.deleteMany({
@@ -130,7 +142,7 @@ async function main() {
     data: availabilityData,
   });
   console.log(
-    `Availability: Mon-Fri 09:00-17:00 (540-1020 min) for both staff`
+    `Availability: Mon-Sat 09:00-17:00 (540-1020 min) for owner and staff`
   );
 
   // 6. Customer

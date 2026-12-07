@@ -1,6 +1,7 @@
 import * as React from "react";
 import Image from "next/image";
-import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { HeroCtaButtons } from "@/components/auth/hero-cta-buttons";
 import { HeroParallax } from "@/components/landing/hero-parallax";
 
@@ -63,10 +64,20 @@ export function Hero() {
             <HeroCtaButtons align="left" variant="hero" />
           </div>
 
-          {/* Trust Reassurance Copy */}
-          <p className="animate-in fade-in slide-in-from-bottom-4 fill-mode-both mt-4 text-xs font-medium text-white/75 delay-700 duration-700 motion-reduce:animate-none sm:text-sm">
-            Free to start · No card needed
-          </p>
+          {/* Trust Reassurance & Demo Link */}
+          <div className="animate-in fade-in slide-in-from-bottom-4 fill-mode-both mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-medium text-white/75 delay-700 duration-700 motion-reduce:animate-none sm:justify-start sm:text-sm">
+            <span>Free to start · No card needed</span>
+            <span aria-hidden="true" className="text-white/40">
+              ·
+            </span>
+            <Link
+              href="/b/demo-salon"
+              className="inline-flex items-center gap-1.5 rounded-md font-semibold text-emerald-300 underline-offset-4 transition-colors hover:text-emerald-200 hover:underline focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+            >
+              <span>Try the demo</span>
+              <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
         </div>
       </div>
     </HeroParallax>
