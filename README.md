@@ -40,21 +40,33 @@ A multi-tenant appointment booking SaaS where local businesses launch a branded 
 
 ## Architecture
 
-```mermaid
-flowchart TD
-  Customer["Customer (Browser)"] -->|"GET /b/[slug] & /book"| NextApp["Next.js 16 App Router"]
-  Owner["Owner / Staff (Browser)"] -->|"Dashboard & Actions"| NextApp
+The app follows a layered Next.js App Router structure where UI components never talk to the database directly:
 
-  NextApp -->|"Session & OAuth"| Auth["Better Auth"]
-  NextApp -->|"Zod-validated calls"| Domain["Domain Layer (src/lib/*)"]
-
-  Domain -->|"Slot calculation (UTC + IANA)"| Avail["availability.ts / slots.ts"]
-  Domain -->|"Transactional booking & CRUD"| Prisma["Prisma 7 (@prisma/adapter-neon)"]
-  Domain -->|"Confirmation email (non-blocking)"| Mail["Nodemailer / Resend"]
-
-  Prisma -->|"Pooled DATABASE_URL"| Neon[("Neon Postgres + btree_gist")]
-  Auth --> Prisma
+```text
+src/
+├── app/
+│   ├── (auth)/          # Login & signup pages
+│   ├── b/[slug]/        # Public booking, confirmation, and cancel pages
+│   ├── dashboard/       # Protected owner/staff workspace (bookings, services, settings)
+│   └── actions/         # Server Actions (session/tenant checks + Zod validation)
+├── lib/
+│   ├── availability.ts  # Pure DST-safe slot engine (no DB access)
+│   ├── slots.ts         # Loads tenant hours, bookings & time-off, then calls availability.ts
+│   ├── booking.ts       # Transactional booking creation + cancel-token handling
+│   ├── bookings.ts      # Paginated, sorted dashboard queries & status updates
+│   ├── services.ts      # Tenant-scoped service CRUD
+│   ├── settings.ts      # Workspace settings & transactional availability updates
+│   ├── tenant.ts        # Session + DB membership guards (requireTenantMember / requireOwner)
+│   ├── email.ts         # Non-blocking confirmation emails (Nodemailer / Resend)
+│   └── validators/      # Zod schemas shared between actions and pages
+prisma/
+├── schema.prisma        # Multi-tenant data model (Tenant, Membership, Service, Availability, Booking)
+├── migrations/          # SQL migrations incl. btree_gist overlap constraint
+└── seed.ts              # Idempotent demo seed (Sunrise Salon / demo-salon)
 ```
+
+- **Public requests (`/b/[slug]`):** Resolve the tenant by `slug`, compute available UTC slots from the owner's local weekly hours, and create bookings inside a database transaction guarded by PostgreSQL's exclusion constraint.
+- **Dashboard requests (`/dashboard/*`):** Authenticate via Better Auth, resolve `tenantId` from the user's `Membership` row, validate inputs with Zod, and delegate to `src/lib/*`.
 
 ---
 
