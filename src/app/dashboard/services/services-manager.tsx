@@ -22,6 +22,7 @@ import {
   deleteServiceAction,
 } from "@/app/actions/services";
 import type { Service } from "@/../prisma/generated/client";
+import { formatDuration } from "@/lib/booking-dates";
 
 interface ServicesManagerProps {
   initialServices: Service[];
@@ -31,17 +32,142 @@ interface ServicesManagerProps {
 
 interface FormState {
   name: string;
-  durationMin: number | string;
+  durationHours: number | string;
+  durationMinutes: number | string;
   bufferMin: number | string;
   price: number | string;
 }
 
 const defaultFormState: FormState = {
   name: "",
-  durationMin: 30,
+  durationHours: 0,
+  durationMinutes: 30,
   bufferMin: 0,
   price: 25,
 };
+
+const DURATION_PRESETS = [
+  { label: "15m", hours: 0, minutes: 15 },
+  { label: "30m", hours: 0, minutes: 30 },
+  { label: "45m", hours: 0, minutes: 45 },
+  { label: "1h", hours: 1, minutes: 0 },
+  { label: "1h 30m", hours: 1, minutes: 30 },
+  { label: "2h", hours: 2, minutes: 0 },
+] as const;
+
+function toTotalMinutes(
+  hours: number | string,
+  minutes: number | string,
+): number {
+  const h = Number(hours);
+  const m = Number(minutes);
+  const safeH = Number.isFinite(h) ? Math.max(0, Math.round(h)) : 0;
+  const safeM = Number.isFinite(m) ? Math.max(0, Math.round(m)) : 0;
+  return safeH * 60 + safeM;
+}
+
+interface DurationFieldsProps {
+  idPrefix: string;
+  hours: number | string;
+  minutes: number | string;
+  disabled: boolean;
+  error?: string;
+  onChange: (next: {
+    durationHours: number | string;
+    durationMinutes: number | string;
+  }) => void;
+}
+
+function DurationFields({
+  idPrefix,
+  hours,
+  minutes,
+  disabled,
+  error,
+  onChange,
+}: DurationFieldsProps) {
+  const totalMin = toTotalMinutes(hours, minutes);
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={`${idPrefix}-hours`}>Duration *</Label>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="relative">
+          <Input
+            id={`${idPrefix}-hours`}
+            type="number"
+            min={0}
+            max={8}
+            step={1}
+            value={hours}
+            onChange={(e) =>
+              onChange({ durationHours: e.target.value, durationMinutes: minutes })
+            }
+            disabled={disabled}
+            className="rounded-xl pr-11"
+            aria-label="Duration hours"
+          />
+          <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs">
+            hrs
+          </span>
+        </div>
+        <div className="relative">
+          <Input
+            id={`${idPrefix}-minutes`}
+            type="number"
+            min={0}
+            max={480}
+            step={1}
+            value={minutes}
+            onChange={(e) =>
+              onChange({ durationHours: hours, durationMinutes: e.target.value })
+            }
+            disabled={disabled}
+            className="rounded-xl pr-12"
+            aria-label="Duration minutes"
+          />
+          <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs">
+            mins
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+        {DURATION_PRESETS.map((preset) => {
+          const presetTotal = preset.hours * 60 + preset.minutes;
+          const isActive = totalMin === presetTotal;
+          return (
+            <button
+              key={preset.label}
+              type="button"
+              disabled={disabled}
+              onClick={() =>
+                onChange({
+                  durationHours: preset.hours,
+                  durationMinutes: preset.minutes,
+                })
+              }
+              className={`rounded-lg border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                isActive
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="text-muted-foreground text-[11px]">
+        {totalMin > 0
+          ? `Total: ${formatDuration(totalMin)} (${totalMin} min) · 5 min to 8 h`
+          : "Enter hours and/or minutes (5 min to 8 h)"}
+      </p>
+      {error && <p className="text-destructive text-xs">{error}</p>}
+    </div>
+  );
+}
 
 export function ServicesManager({
   initialServices,
@@ -74,7 +200,8 @@ export function ServicesManager({
   function handleStartEdit(service: Service) {
     setFormData({
       name: service.name,
-      durationMin: service.durationMin,
+      durationHours: Math.floor(service.durationMin / 60),
+      durationMinutes: service.durationMin % 60,
       bufferMin: service.bufferMin,
       price: (service.priceCents / 100).toFixed(2),
     });
@@ -101,7 +228,10 @@ export function ServicesManager({
 
     const res = await createServiceAction({
       name: formData.name,
-      durationMin: Number(formData.durationMin),
+      durationMin: toTotalMinutes(
+        formData.durationHours,
+        formData.durationMinutes,
+      ),
       bufferMin: Number(formData.bufferMin),
       price: Number(formData.price),
     });
@@ -133,7 +263,10 @@ export function ServicesManager({
     const res = await updateServiceAction({
       id: editingId,
       name: formData.name,
-      durationMin: Number(formData.durationMin),
+      durationMin: toTotalMinutes(
+        formData.durationHours,
+        formData.durationMinutes,
+      ),
       bufferMin: Number(formData.bufferMin),
       price: Number(formData.price),
     });
@@ -277,30 +410,14 @@ export function ServicesManager({
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="service-duration">Duration (Minutes) *</Label>
-                <Input
-                  id="service-duration"
-                  type="number"
-                  min={5}
-                  max={480}
-                  value={formData.durationMin}
-                  onChange={(e) =>
-                    setFormData({ ...formData, durationMin: e.target.value })
-                  }
-                  disabled={isSubmitting}
-                  className="rounded-xl"
-                  required
-                />
-                <p className="text-muted-foreground text-[11px]">
-                  Between 5 and 480 minutes (8 hours)
-                </p>
-                {errors.durationMin && (
-                  <p className="text-destructive text-xs">
-                    {errors.durationMin[0]}
-                  </p>
-                )}
-              </div>
+              <DurationFields
+                idPrefix="service-duration"
+                hours={formData.durationHours}
+                minutes={formData.durationMinutes}
+                disabled={isSubmitting}
+                error={errors.durationMin?.[0]}
+                onChange={(next) => setFormData({ ...formData, ...next })}
+              />
 
               <div className="space-y-1.5">
                 <Label htmlFor="service-buffer">Buffer Time (Minutes)</Label>
@@ -327,7 +444,7 @@ export function ServicesManager({
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="service-price">Price ($) *</Label>
+                <Label htmlFor="service-price">Price (Rs.) *</Label>
                 <Input
                   id="service-price"
                   type="number"
@@ -416,29 +533,14 @@ export function ServicesManager({
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-service-duration">
-                  Duration (Minutes) *
-                </Label>
-                <Input
-                  id="edit-service-duration"
-                  type="number"
-                  min={5}
-                  max={480}
-                  value={formData.durationMin}
-                  onChange={(e) =>
-                    setFormData({ ...formData, durationMin: e.target.value })
-                  }
-                  disabled={isSubmitting}
-                  className="rounded-xl"
-                  required
-                />
-                {errors.durationMin && (
-                  <p className="text-destructive text-xs">
-                    {errors.durationMin[0]}
-                  </p>
-                )}
-              </div>
+              <DurationFields
+                idPrefix="edit-service-duration"
+                hours={formData.durationHours}
+                minutes={formData.durationMinutes}
+                disabled={isSubmitting}
+                error={errors.durationMin?.[0]}
+                onChange={(next) => setFormData({ ...formData, ...next })}
+              />
 
               <div className="space-y-1.5">
                 <Label htmlFor="edit-service-buffer">
@@ -464,7 +566,7 @@ export function ServicesManager({
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="edit-service-price">Price ($) *</Label>
+                <Label htmlFor="edit-service-price">Price (Rs.) *</Label>
                 <Input
                   id="edit-service-price"
                   type="number"
@@ -596,7 +698,7 @@ export function ServicesManager({
                     <td className="text-muted-foreground px-5 py-4 tabular-nums">
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="text-primary size-3.5" />
-                        <span>{service.durationMin} mins</span>
+                        <span>{formatDuration(service.durationMin)}</span>
                       </span>
                     </td>
                     <td className="text-muted-foreground px-5 py-4 text-xs tabular-nums">
@@ -605,7 +707,7 @@ export function ServicesManager({
                         : "None"}
                     </td>
                     <td className="text-foreground px-5 py-4 font-semibold tabular-nums">
-                      ${(service.priceCents / 100).toFixed(2)}
+                      Rs. {(service.priceCents / 100).toFixed(2)}
                     </td>
                     {isOwner && (
                       <td className="px-5 py-4 text-right">
@@ -650,11 +752,11 @@ export function ServicesManager({
                     {service.name}
                   </span>
                   <span className="text-primary font-semibold tabular-nums">
-                    ${(service.priceCents / 100).toFixed(2)}
+                    Rs. {(service.priceCents / 100).toFixed(2)}
                   </span>
                 </div>
                 <div className="text-muted-foreground flex items-center gap-3 text-xs tabular-nums">
-                  <span>{service.durationMin} mins</span>
+                  <span>{formatDuration(service.durationMin)}</span>
                   <span>·</span>
                   <span>
                     {service.bufferMin > 0

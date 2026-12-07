@@ -39,3 +39,21 @@ export const createBookingSchema = z.object({
 });
 
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+
+/**
+ * Zod schema to validate public customer booking cancellation.
+ */
+export const cancelBookingSchema = z.object({
+  tenantSlug: z
+    .string()
+    .trim()
+    .min(1, "Tenant slug is required")
+    .max(100, "Tenant slug is too long"),
+  cancelToken: z
+    .string()
+    .trim()
+    .min(1, "Cancellation token is required")
+    .max(128, "Cancellation token is invalid"),
+});
+
+export type CancelBookingInput = z.infer<typeof cancelBookingSchema>;

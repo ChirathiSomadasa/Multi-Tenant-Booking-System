@@ -5,7 +5,11 @@ import { connection } from "next/server";
 import { Calendar, Clock, User, Mail, Phone, Globe } from "lucide-react";
 import { getBookingByCancelToken } from "@/lib/booking";
 import { canCancel } from "@/lib/cancel";
-import { formatPrice, formatSlotDisplay } from "@/lib/booking-dates";
+import {
+  formatDuration,
+  formatPrice,
+  formatSlotDisplay,
+} from "@/lib/booking-dates";
 import { CancelClient } from "./cancel-client";
 
 export const instant = false;
@@ -129,7 +133,7 @@ export default async function CancelPage({ params }: CancelPageProps) {
                       {timeFormatted}
                     </span>
                     <span className="text-muted-foreground block text-xs">
-                      {service.durationMin} minutes
+                      {formatDuration(service.durationMin)}
                     </span>
                   </div>
                 </div>

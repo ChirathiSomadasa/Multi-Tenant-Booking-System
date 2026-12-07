@@ -4,6 +4,7 @@ import {
   getNext30Days,
   formatSlotDisplay,
   formatPrice,
+  formatDuration,
 } from "./booking-dates";
 
 describe("src/lib/booking-dates.ts", () => {
@@ -33,8 +34,15 @@ describe("src/lib/booking-dates.ts", () => {
   });
 
   it("formatPrice formats priceCents into decimal string", () => {
-    expect(formatPrice(0)).toBe("$0.00");
-    expect(formatPrice(2500)).toBe("$25.00");
-    expect(formatPrice(4550)).toBe("$45.50");
+    expect(formatPrice(0)).toBe("Rs. 0.00");
+    expect(formatPrice(2500)).toBe("Rs. 25.00");
+    expect(formatPrice(4550)).toBe("Rs. 45.50");
+  });
+
+  it("formatDuration formats minutes into min or h/min", () => {
+    expect(formatDuration(30)).toBe("30 min");
+    expect(formatDuration(60)).toBe("1 h");
+    expect(formatDuration(90)).toBe("1 h 30 min");
+    expect(formatDuration(120)).toBe("2 h");
   });
 });

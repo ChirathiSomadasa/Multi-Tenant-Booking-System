@@ -478,10 +478,10 @@ export function SettingsManager({
         </div>
       </section>
 
-      {/* SECTION 2: WEEKLY AVAILABILITY (2-Column Settings Layout) */}
-      <section className="border-border grid gap-8 border-t pt-8 lg:grid-cols-12">
-        <div className="space-y-3 lg:col-span-4">
-          <div className="space-y-1.5">
+      {/* SECTION 2: WEEKLY AVAILABILITY (Full-Width Schedule Layout) */}
+      <section className="border-border space-y-5 border-t pt-8">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="space-y-1">
             <h2 className="text-foreground text-base font-semibold tracking-tight">
               Weekly Working Hours
             </h2>
@@ -491,7 +491,7 @@ export function SettingsManager({
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
@@ -515,7 +515,7 @@ export function SettingsManager({
           </div>
         </div>
 
-        <div className="space-y-4 lg:col-span-8">
+        <div className="space-y-4">
           {totalIntervals === 0 && (
             <div className="flex flex-col gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:text-amber-200">
               <div className="flex items-center gap-3">
@@ -600,9 +600,9 @@ export function SettingsManager({
                           return (
                             <div
                               key={range.localId}
-                              className="flex flex-wrap items-center gap-2 sm:gap-3"
+                              className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap"
                             >
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-center gap-2">
                                 <Input
                                   type="time"
                                   value={minutesToHhmm(range.startMinute)}
@@ -614,7 +614,7 @@ export function SettingsManager({
                                       e.target.value
                                     )
                                   }
-                                  className="h-8 w-28 rounded-lg font-mono text-xs"
+                                  className="h-9 w-36 shrink-0 rounded-lg font-mono text-xs"
                                   aria-label={`${name} start time`}
                                 />
                                 <span className="text-muted-foreground text-xs">
@@ -622,7 +622,7 @@ export function SettingsManager({
                                 </span>
                               </div>
 
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-center gap-2">
                                 <Input
                                   type="time"
                                   value={minutesToHhmm(range.endMinute)}
@@ -634,14 +634,14 @@ export function SettingsManager({
                                       e.target.value
                                     )
                                   }
-                                  className={`h-8 w-28 rounded-lg font-mono text-xs ${
+                                  className={`h-9 w-36 shrink-0 rounded-lg font-mono text-xs ${
                                     isInvalidRange ? "border-destructive" : ""
                                   }`}
                                   aria-label={`${name} end time`}
                                 />
                               </div>
 
-                              <span className="text-muted-foreground hidden text-[11px] md:inline-block">
+                              <span className="text-muted-foreground hidden shrink-0 text-xs lg:inline-block">
                                 ({formatMinutesTo12h(range.startMinute)} –{" "}
                                 {formatMinutesTo12h(range.endMinute)})
                               </span>
@@ -653,7 +653,7 @@ export function SettingsManager({
                                 onClick={() =>
                                   removeRange(dayOfWeek, range.localId)
                                 }
-                                className="text-muted-foreground hover:text-destructive h-8 w-8 rounded-lg p-0"
+                                className="text-muted-foreground hover:text-destructive h-8 w-8 shrink-0 rounded-lg p-0"
                                 aria-label={`Remove interval for ${name}`}
                               >
                                 <Trash2 className="size-3.5" />

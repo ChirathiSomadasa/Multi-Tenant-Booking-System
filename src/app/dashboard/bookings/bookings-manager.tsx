@@ -21,7 +21,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateBookingStatusAction } from "@/app/actions/bookings";
-import { formatBookingDateTime } from "@/lib/booking-dates";
+import { formatBookingDateTime, formatDuration } from "@/lib/booking-dates";
 import { cn } from "@/lib/utils";
 
 export type BookingStatusValue =
@@ -500,7 +500,7 @@ export function BookingsManager({
                             {b.service.name}
                           </div>
                           <div className="text-muted-foreground text-xs tabular-nums">
-                            {b.service.durationMin} min · $
+                            {formatDuration(b.service.durationMin)} · Rs.{" "}
                             {(b.service.priceCents / 100).toFixed(2)}
                           </div>
                         </td>
@@ -623,8 +623,8 @@ export function BookingsManager({
                       <div className="flex items-center gap-1.5">
                         <Clock className="size-3.5" />
                         <span>
-                          {b.service.name} ({b.service.durationMin} min · $
-                          {(b.service.priceCents / 100).toFixed(2)})
+                          {b.service.name} ({formatDuration(b.service.durationMin)}{" "}
+                          · Rs. {(b.service.priceCents / 100).toFixed(2)})
                         </span>
                       </div>
                       {b.customer.phone && (

@@ -87,11 +87,26 @@ export function formatSlotDisplay(date: Date, timeZone: string): string {
 }
 
 /**
- * Formats price in cents into currency format (e.g. 3500 -> "$35.00").
+ * Formats price in cents into currency format (e.g. 3500 -> "Rs. 35.00").
  */
 export function formatPrice(priceCents: number): string {
-  const dollars = (priceCents / 100).toFixed(2);
-  return `$${dollars}`;
+  const amount = (priceCents / 100).toFixed(2);
+  return `Rs. ${amount}`;
+}
+
+/**
+ * Formats a duration in minutes into a concise human-readable string:
+ * - < 60 min -> "30 min"
+ * - exact hours -> "1 h", "2 h"
+ * - hours + minutes -> "1 h 30 min"
+ */
+export function formatDuration(durationMin: number): string {
+  if (durationMin < 60) {
+    return `${durationMin} min`;
+  }
+  const hours = Math.floor(durationMin / 60);
+  const mins = durationMin % 60;
+  return mins === 0 ? `${hours} h` : `${hours} h ${mins} min`;
 }
 
 /**

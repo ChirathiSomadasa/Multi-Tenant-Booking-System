@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createBookingAction } from "@/app/actions/booking";
 import {
+  formatDuration,
   formatPrice,
   formatSlotDisplay,
   type DayOption,
@@ -612,7 +613,7 @@ export function BookingClient({
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground text-xs">Duration</span>
                   <span className="font-medium tabular-nums">
-                    {service.durationMin} minutes
+                    {formatDuration(service.durationMin)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">

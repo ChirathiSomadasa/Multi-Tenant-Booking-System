@@ -27,5 +27,10 @@ export const updateServiceFormSchema = serviceFormSchema.extend({
   id: z.string().min(1, "Service ID is required"),
 });
 
+export const deleteServiceIdSchema = z
+  .string()
+  .trim()
+  .min(1, "Invalid service ID provided.");
+
 export type ServiceFormInput = z.infer<typeof serviceFormSchema>;
 export type UpdateServiceFormInput = z.infer<typeof updateServiceFormSchema>;

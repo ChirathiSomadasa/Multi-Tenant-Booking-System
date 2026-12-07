@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireOwner, requireTenantMember } from "@/lib/tenant";
 import {
@@ -111,7 +112,9 @@ export async function saveAvailabilityAction(input: {
     };
   }
 
-  const validation = weeklyAvailabilitySchema.safeParse(input.ranges);
+  const validation = z
+    .object({ ranges: weeklyAvailabilitySchema })
+    .safeParse(input);
   if (!validation.success) {
     return {
       success: false,
@@ -122,7 +125,11 @@ export async function saveAvailabilityAction(input: {
   }
 
   try {
-    await saveMemberAvailability(tenantId, membershipId, validation.data);
+    await saveMemberAvailability(
+      tenantId,
+      membershipId,
+      validation.data.ranges
+    );
 
     revalidatePath("/dashboard/settings");
 

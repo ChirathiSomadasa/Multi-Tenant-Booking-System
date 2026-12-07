@@ -14,7 +14,11 @@ import {
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { getBookingByCancelToken } from "@/lib/booking";
-import { formatPrice, formatSlotDisplay } from "@/lib/booking-dates";
+import {
+  formatDuration,
+  formatPrice,
+  formatSlotDisplay,
+} from "@/lib/booking-dates";
 import { cn } from "@/lib/utils";
 
 export const instant = false;
@@ -147,7 +151,7 @@ export default async function ConfirmedPage({ params }: ConfirmedPageProps) {
                       {timeFormatted}
                     </span>
                     <span className="text-muted-foreground block text-xs">
-                      {service.durationMin} minutes
+                      {formatDuration(service.durationMin)}
                     </span>
                   </div>
                 </div>

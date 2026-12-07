@@ -10,6 +10,7 @@ import {
 import {
   serviceFormSchema,
   updateServiceFormSchema,
+  deleteServiceIdSchema,
   type ServiceFormInput,
   type UpdateServiceFormInput,
 } from "@/lib/validators/service";
@@ -177,17 +178,21 @@ export async function deleteServiceAction(
     };
   }
 
-  if (!id || typeof id !== "string") {
+  const idValidation = deleteServiceIdSchema.safeParse(id);
+  if (!idValidation.success) {
     return {
       success: false,
       errors: {
-        general: ["Invalid service ID provided."],
+        general: [
+          idValidation.error.issues[0]?.message ??
+            "Invalid service ID provided.",
+        ],
       },
     };
   }
 
   try {
-    const deleted = await deleteService(tenantId, id);
+    const deleted = await deleteService(tenantId, idValidation.data);
 
     if (!deleted) {
       return {

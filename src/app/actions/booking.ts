@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import {
   createBooking,
@@ -8,9 +9,28 @@ import {
 } from "@/lib/booking";
 import {
   createBookingSchema,
+  cancelBookingSchema,
   type CreateBookingInput,
 } from "@/lib/validators/booking";
 import { sendBookingConfirmation } from "@/lib/email";
+import { checkRateLimit } from "@/lib/rate-limit";
+
+const PUBLIC_BOOKING_LIMIT = 10;
+const PUBLIC_CANCEL_LIMIT = 10;
+const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
+
+async function getClientIp(): Promise<string> {
+  try {
+    const hdrs = await headers();
+    const forwardedFor = hdrs.get("x-forwarded-for");
+    if (forwardedFor) {
+      return forwardedFor.split(",")[0]?.trim() || "unknown";
+    }
+    return hdrs.get("x-real-ip")?.trim() || "unknown";
+  } catch {
+    return "unknown";
+  }
+}
 
 export interface BookingActionResult {
   success: boolean;
@@ -37,7 +57,8 @@ export interface CancelActionResult {
 
 /**
  * Server Action for customers booking an appointment online.
- * Re-validates input, prevents double-booking, sends email confirmation, and handles race conditions safely.
+ * Re-validates input with Zod, enforces per-IP rate limiting, prevents double-booking,
+ * and sends email confirmation safely.
  */
 export async function createBookingAction(
   input: CreateBookingInput
@@ -52,7 +73,24 @@ export async function createBookingAction(
     };
   }
 
-  // 2. Execute safe atomic booking creation
+  // 2. Enforce simple rate limiting on public booking endpoint
+  const clientIp = await getClientIp();
+  const rateLimit = checkRateLimit(
+    `create-booking:${clientIp}:${validation.data.tenantSlug}`,
+    {
+      limit: PUBLIC_BOOKING_LIMIT,
+      windowMs: RATE_LIMIT_WINDOW_MS,
+    }
+  );
+  if (!rateLimit.allowed) {
+    return {
+      success: false,
+      reason: "RATE_LIMITED",
+      message: "Too many booking attempts. Please wait a minute and try again.",
+    };
+  }
+
+  // 3. Execute safe atomic booking creation
   try {
     const result: CreateBookingResult = await createBooking(validation.data);
 
@@ -61,7 +99,8 @@ export async function createBookingAction(
         return {
           success: false,
           reason: "SLOT_TAKEN",
-          message: "That time was just booked. Please pick another available time.",
+          message:
+            "That time was just booked. Please pick another available time.",
         };
       }
 
@@ -72,7 +111,7 @@ export async function createBookingAction(
       };
     }
 
-    // 3. Send confirmation email inside try/catch so an email failure never fails the booking
+    // 4. Send confirmation email inside try/catch so an email failure never fails the booking
     try {
       await sendBookingConfirmation({
         to: validation.data.email,
@@ -97,28 +136,55 @@ export async function createBookingAction(
     console.error("Booking action failed:", err);
     return {
       success: false,
-      message: "An unexpected error occurred while confirming your booking. Please try again.",
+      message:
+        "An unexpected error occurred while confirming your booking. Please try again.",
     };
   }
 }
 
 /**
  * Server Action for customers cancelling an appointment online.
- * Enforces tenant scoping and the 2-hour cancellation cutoff rule.
+ * Validates input with Zod, enforces per-IP rate limiting, tenant scoping,
+ * and the 2-hour cancellation cutoff rule.
  */
 export async function cancelBookingAction(
   tenantSlug: string,
   cancelToken: string
 ): Promise<CancelActionResult> {
-  if (!tenantSlug || !cancelToken) {
+  const validation = cancelBookingSchema.safeParse({
+    tenantSlug,
+    cancelToken,
+  });
+
+  if (!validation.success) {
     return {
       success: false,
       message: "Invalid cancellation request.",
     };
   }
 
+  const clientIp = await getClientIp();
+  const rateLimit = checkRateLimit(
+    `cancel-booking:${clientIp}:${validation.data.tenantSlug}`,
+    {
+      limit: PUBLIC_CANCEL_LIMIT,
+      windowMs: RATE_LIMIT_WINDOW_MS,
+    }
+  );
+  if (!rateLimit.allowed) {
+    return {
+      success: false,
+      reason: "RATE_LIMITED",
+      message:
+        "Too many cancellation attempts. Please wait a minute and try again.",
+    };
+  }
+
   try {
-    const result = await cancelBookingByToken(cancelToken, tenantSlug);
+    const result = await cancelBookingByToken(
+      validation.data.cancelToken,
+      validation.data.tenantSlug
+    );
 
     if (!result.ok) {
       return {
@@ -128,8 +194,12 @@ export async function cancelBookingAction(
       };
     }
 
-    revalidatePath(`/b/${tenantSlug}/cancel/${cancelToken}`);
-    revalidatePath(`/b/${tenantSlug}/confirmed/${cancelToken}`);
+    revalidatePath(
+      `/b/${validation.data.tenantSlug}/cancel/${validation.data.cancelToken}`
+    );
+    revalidatePath(
+      `/b/${validation.data.tenantSlug}/confirmed/${validation.data.cancelToken}`
+    );
 
     return {
       success: true,
@@ -139,7 +209,8 @@ export async function cancelBookingAction(
     console.error("Cancel action failed:", err);
     return {
       success: false,
-      message: "An unexpected error occurred while cancelling your appointment. Please try again.",
+      message:
+        "An unexpected error occurred while cancelling your appointment. Please try again.",
     };
   }
 }

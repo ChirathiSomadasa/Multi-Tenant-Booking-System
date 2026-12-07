@@ -63,13 +63,10 @@ export async function updateBookingStatusAction(
     revalidatePath("/dashboard");
 
     return { success: true };
-  } catch (err) {
+  } catch {
     return {
       success: false,
-      error:
-        err instanceof Error
-          ? err.message
-          : "Failed to update booking status. Please try again.",
+      error: "Failed to update booking status. Please try again.",
     };
   }
 }

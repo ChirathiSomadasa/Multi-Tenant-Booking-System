@@ -378,7 +378,7 @@ export async function cancelBookingByToken(
   }
 
   const updated = await db.booking.update({
-    where: { id: booking.id },
+    where: { id: booking.id, tenantId: booking.tenantId },
     data: { status: BookingStatus.CANCELLED },
   });
 

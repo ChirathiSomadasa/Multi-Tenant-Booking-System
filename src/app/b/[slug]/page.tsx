@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { getTenantBySlug } from "@/lib/tenants";
 import { listServices } from "@/lib/services";
-import { formatPrice } from "@/lib/booking-dates";
+import { formatDuration, formatPrice } from "@/lib/booking-dates";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -177,7 +177,7 @@ export default async function PublicTenantPage({
                     <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs sm:text-sm">
                       <span className="inline-flex items-center gap-1.5 tabular-nums">
                         <Clock className="text-primary size-3.5" />
-                        <span>{service.durationMin} min</span>
+                        <span>{formatDuration(service.durationMin)}</span>
                       </span>
                       {service.bufferMin > 0 && (
                         <>
