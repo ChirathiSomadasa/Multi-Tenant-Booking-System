@@ -10,10 +10,8 @@ import {
   Phone,
   ArrowRight,
   Globe,
-  Sparkles,
   ExternalLink,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { getBookingByCancelToken } from "@/lib/booking";
 import { formatPrice, formatSlotDisplay } from "@/lib/booking-dates";
@@ -39,7 +37,6 @@ export default async function ConfirmedPage({ params }: ConfirmedPageProps) {
 
   const { tenant, service, customer } = booking;
 
-  // Format date in tenant timezone
   const dateFormatted = new Intl.DateTimeFormat("en-US", {
     timeZone: tenant.timezone,
     weekday: "long",
@@ -53,147 +50,159 @@ export default async function ConfirmedPage({ params }: ConfirmedPageProps) {
     tenant.timezone
   )} - ${formatSlotDisplay(booking.endsAt, tenant.timezone)}`;
 
+  const initial = tenant.name.trim().charAt(0).toUpperCase() || "B";
+
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="bg-background text-foreground flex min-h-screen flex-col">
       {/* Header bar */}
-      <header className="border-b border-border/60 bg-background/80 backdrop-blur-md sticky top-0 z-20">
+      <header className="border-border/80 bg-background/90 sticky top-0 z-20 border-b backdrop-blur-md">
         <div className="container mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
           <Link
             href={`/b/${tenant.slug}`}
-            className="flex items-center gap-2.5 hover:opacity-85 transition-opacity"
+            className="flex items-center gap-3 transition-opacity hover:opacity-85"
           >
-            <div className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold shadow-sm">
-              <Calendar className="size-4" />
+            <div className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-xl text-sm font-bold shadow-xs">
+              {initial}
             </div>
-            <span className="font-extrabold text-lg tracking-tight">
+            <span className="text-base font-semibold tracking-tight sm:text-lg">
               {tenant.name}
             </span>
           </Link>
 
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Globe className="size-3.5 text-primary" />
-            <span className="font-medium text-foreground">{tenant.timezone}</span>
+          <div className="border-border bg-card text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs">
+            <Globe className="text-primary size-3.5" />
+            <span className="text-foreground font-medium">
+              {tenant.timezone}
+            </span>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="container mx-auto max-w-2xl flex-1 px-4 py-10 sm:px-6">
-        <div className="space-y-6">
-          {/* Success Banner */}
-          <div className="text-center space-y-3">
-            <div className="inline-flex size-16 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-500 ring-8 ring-emerald-500/5 animate-in zoom-in-50 duration-300">
-              <CheckCircle2 className="size-8" />
+      <main className="container mx-auto max-w-2xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
+        <div className="space-y-8">
+          {/* Success Header */}
+          <div className="space-y-3 text-center">
+            <div className="bg-accent text-primary mx-auto inline-flex size-14 items-center justify-center rounded-2xl">
+              <CheckCircle2 className="size-7" />
             </div>
-            <div>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mb-2">
-                <Sparkles className="size-3" />
+            <div className="space-y-1.5">
+              <p className="text-primary text-xs font-semibold tracking-wider uppercase">
                 Appointment Confirmed
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              </p>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                 You&apos;re all set!
               </h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                Your appointment with <span className="font-semibold text-foreground">{tenant.name}</span> has been successfully scheduled.
+              <p className="text-muted-foreground text-sm">
+                Your appointment with{" "}
+                <span className="text-foreground font-semibold">
+                  {tenant.name}
+                </span>{" "}
+                has been scheduled and a confirmation has been emailed.
               </p>
             </div>
           </div>
 
-          {/* Appointment Card */}
-          <Card className="border-border/70 shadow-lg overflow-hidden">
-            <div className="border-b border-border/60 bg-muted/30 px-6 py-4">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Appointment Summary
-              </span>
-              <div className="flex items-baseline justify-between mt-1">
-                <h2 className="text-lg font-bold text-foreground">{service.name}</h2>
-                <span className="text-base font-extrabold text-primary">
-                  {formatPrice(service.priceCents)}
+          {/* Receipt Summary */}
+          <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-xs">
+            <div className="border-border bg-muted/40 flex items-baseline justify-between border-b px-6 py-4">
+              <div>
+                <span className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+                  Service
                 </span>
+                <h2 className="text-foreground mt-0.5 text-lg font-semibold">
+                  {service.name}
+                </h2>
               </div>
+              <span className="text-primary text-lg font-semibold tabular-nums">
+                {formatPrice(service.priceCents)}
+              </span>
             </div>
 
-            <CardContent className="p-6 space-y-4">
-              {/* Date & Time */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-border/60">
+            <div className="divide-border divide-y px-6">
+              <div className="grid grid-cols-1 gap-5 py-5 sm:grid-cols-2">
                 <div className="flex items-start gap-3">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <div className="bg-accent text-primary flex size-9 shrink-0 items-center justify-center rounded-xl">
                     <Calendar className="size-4" />
                   </div>
                   <div>
-                    <span className="text-xs text-muted-foreground block font-medium">Date</span>
-                    <span className="text-sm font-semibold text-foreground">{dateFormatted}</span>
+                    <span className="text-muted-foreground block text-xs font-medium">
+                      Date
+                    </span>
+                    <span className="text-foreground text-sm font-semibold">
+                      {dateFormatted}
+                    </span>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <div className="bg-accent text-primary flex size-9 shrink-0 items-center justify-center rounded-xl">
                     <Clock className="size-4" />
                   </div>
                   <div>
-                    <span className="text-xs text-muted-foreground block font-medium">Time ({tenant.timezone})</span>
-                    <span className="text-sm font-semibold text-foreground">{timeFormatted}</span>
-                    <span className="text-xs text-muted-foreground block">
+                    <span className="text-muted-foreground block text-xs font-medium">
+                      Time ({tenant.timezone})
+                    </span>
+                    <span className="text-foreground text-sm font-semibold tabular-nums">
+                      {timeFormatted}
+                    </span>
+                    <span className="text-muted-foreground block text-xs">
                       {service.durationMin} minutes
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Customer Info */}
-              <div className="space-y-2 pt-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">
+              <div className="space-y-3 py-5">
+                <span className="text-muted-foreground block text-[11px] font-semibold tracking-wider uppercase">
                   Customer Details
                 </span>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                  <div className="flex items-center gap-2 text-foreground">
-                    <User className="size-4 text-muted-foreground" />
+                <div className="grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2">
+                  <div className="text-foreground flex items-center gap-2">
+                    <User className="text-muted-foreground size-4" />
                     <span>{customer.name}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-foreground">
-                    <Mail className="size-4 text-muted-foreground" />
+                  <div className="text-foreground flex items-center gap-2">
+                    <Mail className="text-muted-foreground size-4" />
                     <span className="truncate">{customer.email}</span>
                   </div>
                   {customer.phone && (
-                    <div className="flex items-center gap-2 text-foreground">
-                      <Phone className="size-4 text-muted-foreground" />
+                    <div className="text-foreground flex items-center gap-2">
+                      <Phone className="text-muted-foreground size-4" />
                       <span>{customer.phone}</span>
                     </div>
                   )}
                 </div>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Cancellation Info & Link */}
-          <Card className="border-border/60 bg-muted/15 p-5">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
-              <div>
-                <span className="font-semibold text-foreground block">
-                  Need to cancel or reschedule?
-                </span>
-                <span className="text-muted-foreground">
-                  You can manage your booking online up to 2 hours before your appointment.
-                </span>
-              </div>
-              <Link
-                href={`/b/${tenant.slug}/cancel/${booking.cancelToken}`}
-                className="inline-flex items-center gap-1 font-semibold text-primary hover:underline shrink-0"
-              >
-                <span>Manage Appointment</span>
-                <ExternalLink className="size-3.5" />
-              </Link>
             </div>
-          </Card>
+          </div>
+
+          {/* Cancellation Info Bar */}
+          <div className="border-border bg-muted/35 flex flex-col justify-between gap-3 rounded-2xl border px-5 py-4 text-xs sm:flex-row sm:items-center">
+            <div>
+              <span className="text-foreground block font-semibold">
+                Need to cancel or reschedule?
+              </span>
+              <span className="text-muted-foreground">
+                You can cancel online up to 2 hours before your appointment.
+              </span>
+            </div>
+            <Link
+              href={`/b/${tenant.slug}/cancel/${booking.cancelToken}`}
+              className="text-primary inline-flex shrink-0 items-center gap-1 font-semibold hover:underline"
+            >
+              <span>Manage Appointment</span>
+              <ExternalLink className="size-3.5" />
+            </Link>
+          </div>
 
           {/* Actions */}
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <Link
               href={`/b/${tenant.slug}`}
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
-                "w-full sm:flex-1 h-11 rounded-xl text-center"
+                "h-11 w-full rounded-xl text-center sm:flex-1"
               )}
             >
               Book Another Appointment
@@ -202,7 +211,7 @@ export default async function ConfirmedPage({ params }: ConfirmedPageProps) {
               href={`/b/${tenant.slug}`}
               className={cn(
                 buttonVariants({ variant: "default", size: "lg" }),
-                "w-full sm:flex-1 h-11 rounded-xl font-bold gap-2 text-center"
+                "h-11 w-full gap-2 rounded-xl text-center font-semibold sm:flex-1"
               )}
             >
               <span>Return to {tenant.name}</span>

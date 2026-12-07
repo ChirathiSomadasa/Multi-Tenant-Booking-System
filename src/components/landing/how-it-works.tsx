@@ -60,27 +60,34 @@ export function HowItWorks() {
               return (
                 <div
                   key={step.numeral}
-                  className="relative pl-14 md:pl-0"
+                  className="group relative pl-14 md:pl-0"
                 >
                   {/* Step Node Marker */}
-                  <div className="absolute top-3 left-0 flex size-10 items-center justify-center rounded-full border border-emerald-700/25 bg-white text-emerald-700 shadow-sm md:static md:mx-auto md:mb-6 md:size-18 md:rounded-2xl dark:border-emerald-400/30 dark:bg-stone-900 dark:text-emerald-400">
+                  <div className="absolute top-3 left-0 flex size-10 items-center justify-center rounded-full border border-emerald-700/25 bg-white text-emerald-700 shadow-sm transition-transform duration-300 ease-out group-hover:-translate-y-0.5 md:static md:mx-auto md:mb-6 md:size-18 md:rounded-2xl dark:border-emerald-400/30 dark:bg-stone-900 dark:text-emerald-400 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
                     <Icon className="size-4 md:size-6" />
                   </div>
 
                   {/* Step Card */}
-                  <div className="rounded-3xl border border-stone-200/80 bg-white p-7 shadow-sm transition-shadow hover:shadow-md dark:border-white/10 dark:bg-stone-900">
+                  <div className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-sm transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-1.5 hover:scale-[1.015] hover:border-[#047857]/35 hover:shadow-lg dark:border-white/10 dark:bg-stone-900 dark:hover:border-emerald-400/35 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100">
+                    {/* Top Green Accent Strip */}
                     <div
                       aria-hidden="true"
-                      className="landing-numeral-outline text-5xl leading-none font-extrabold tracking-tight text-stone-300 select-none sm:text-6xl dark:text-stone-700"
-                    >
-                      {step.numeral}
+                      className="h-2 w-full bg-[#047857] dark:bg-emerald-500"
+                    />
+                    <div className="p-7">
+                      <div
+                        aria-hidden="true"
+                        className="landing-numeral-outline text-5xl leading-none font-extrabold tracking-tight text-stone-400/80 select-none sm:text-6xl dark:text-stone-600"
+                      >
+                        {step.numeral}
+                      </div>
+                      <h3 className="mt-4 text-xl font-bold tracking-tight text-stone-950 dark:text-stone-50">
+                        {step.title}
+                      </h3>
+                      <p className="mt-2.5 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+                        {step.description}
+                      </p>
                     </div>
-                    <h3 className="mt-4 text-xl font-bold tracking-tight text-stone-950 dark:text-stone-50">
-                      {step.title}
-                    </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
-                      {step.description}
-                    </p>
                   </div>
                 </div>
               );

@@ -12,7 +12,6 @@ export const instant = false;
 export default async function OnboardingPage() {
   const session = await requireSession();
 
-  // If the user already has a membership, redirect to /dashboard
   const membership = await db.membership.findFirst({
     where: { userId: session.user.id },
   });
@@ -22,16 +21,14 @@ export default async function OnboardingPage() {
   }
 
   return (
-    <div className="bg-muted/20 flex min-h-screen flex-col justify-between p-4 sm:p-6 md:p-10">
+    <div className="bg-background text-foreground flex min-h-screen flex-col justify-between p-4 sm:p-6 md:p-10">
       {/* Top Header */}
-      <header className="container mx-auto flex max-w-4xl items-center justify-between py-4">
-        <Link href="/" className="flex items-center gap-2.5 font-bold">
-          <div className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-xl shadow-sm">
+      <header className="container mx-auto flex max-w-4xl items-center justify-between py-2">
+        <Link href="/" className="flex items-center gap-2.5 font-semibold">
+          <div className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-xl shadow-xs">
             <Calendar className="size-5" />
           </div>
-          <span className="text-xl font-extrabold tracking-tight">
-            BookEase
-          </span>
+          <span className="text-lg font-bold tracking-tight">BookEase</span>
         </Link>
         <div className="flex items-center gap-3">
           <span className="text-muted-foreground hidden text-xs sm:inline">
@@ -40,7 +37,7 @@ export default async function OnboardingPage() {
           <SignOutButton
             variant="outline"
             size="sm"
-            className="h-8 rounded-lg text-xs"
+            className="h-8 rounded-xl text-xs"
           />
         </div>
       </header>
@@ -52,7 +49,7 @@ export default async function OnboardingPage() {
 
       {/* Bottom Footer */}
       <footer className="text-muted-foreground container mx-auto max-w-4xl py-4 text-center text-xs">
-        BookEase Multi-Tenant Booking System &copy; 2026
+        BookEase &copy; 2026
       </footer>
     </div>
   );

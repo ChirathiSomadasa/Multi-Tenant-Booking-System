@@ -150,18 +150,18 @@ export function OnboardingForm({ user }: OnboardingFormProps) {
   }
 
   return (
-    <Card className="glass-card border-border/70 rounded-3xl p-6 shadow-2xl sm:p-8">
+    <Card className="border-border bg-card rounded-2xl border p-6 shadow-lg sm:p-8">
       <CardHeader className="space-y-2 p-0 pb-6">
-        <div className="bg-primary/10 text-primary inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold">
+        <div className="bg-accent text-accent-foreground inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold">
           <Sparkles className="size-3.5" />
           <span>Workspace Setup</span>
         </div>
-        <CardTitle className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+        <CardTitle className="text-2xl font-semibold tracking-tight sm:text-3xl">
           Create Your Business Workspace
         </CardTitle>
         <CardDescription className="text-muted-foreground text-sm">
-          Set up your salon or service studio to start managing staff
-          availability and customer appointments.
+          Set up your business profile to start managing availability and
+          customer appointments.
         </CardDescription>
       </CardHeader>
 

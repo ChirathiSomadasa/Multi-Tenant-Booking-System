@@ -1,7 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Calendar, Globe } from "lucide-react";
+import { Globe } from "lucide-react";
 import { getTenantBySlug } from "@/lib/tenants";
 import { getServiceById } from "@/lib/services";
 import { getSlotsForDay } from "@/lib/slots";
@@ -56,36 +56,40 @@ export default async function BookPage({ params, searchParams }: BookPageProps) 
   const slots = await getSlotsForDay(tenant.id, service.id, selectedDate);
   const slotIsoStrings = slots.map((s) => s.toISOString());
 
+  const initial = tenant.name.trim().charAt(0).toUpperCase() || "B";
+
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="bg-background text-foreground flex min-h-screen flex-col">
       {/* Header bar */}
-      <header className="border-b border-border/60 bg-background/80 backdrop-blur-md sticky top-0 z-20">
-        <div className="container mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
+      <header className="border-border/80 bg-background/90 sticky top-0 z-20 border-b backdrop-blur-md">
+        <div className="container mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <Link
             href={`/b/${tenant.slug}`}
-            className="flex items-center gap-2.5 hover:opacity-85 transition-opacity"
+            className="flex items-center gap-3 transition-opacity hover:opacity-85"
           >
-            <div className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold shadow-sm">
-              <Calendar className="size-4" />
+            <div className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-xl text-sm font-bold shadow-xs">
+              {initial}
             </div>
-            <span className="font-extrabold text-lg tracking-tight">
+            <span className="text-base font-semibold tracking-tight sm:text-lg">
               {tenant.name}
             </span>
           </Link>
 
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Globe className="size-3.5 text-primary" />
+          <div className="border-border bg-card text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs">
+            <Globe className="text-primary size-3.5" />
             <span className="hidden sm:inline">Timezone:</span>
-            <span className="font-medium text-foreground">{tenant.timezone}</span>
+            <span className="text-foreground font-medium">
+              {tenant.timezone}
+            </span>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="container mx-auto max-w-4xl flex-1 px-4 py-8 sm:px-6">
+      <main className="container mx-auto max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         <React.Suspense
           fallback={
-            <div className="py-20 text-center text-sm text-muted-foreground animate-pulse">
+            <div className="text-muted-foreground animate-pulse py-20 text-center text-sm">
               Loading calendar and available times...
             </div>
           }
@@ -111,10 +115,13 @@ export default async function BookPage({ params, searchParams }: BookPageProps) 
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border/60 py-6 text-center text-xs text-muted-foreground">
+      <footer className="border-border text-muted-foreground border-t py-6 text-center text-xs">
         <p>
           Powered by{" "}
-          <Link href="/" className="font-semibold text-foreground hover:underline">
+          <Link
+            href="/"
+            className="text-foreground hover:text-primary font-semibold transition-colors"
+          >
             BookEase
           </Link>
         </p>

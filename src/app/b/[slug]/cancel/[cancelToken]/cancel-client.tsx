@@ -12,7 +12,6 @@ import {
   Info,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { cancelBookingAction } from "@/app/actions/booking";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +34,9 @@ export function CancelClient({
 }: CancelClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
-  const [hasCancelled, setHasCancelled] = React.useState(status === "CANCELLED");
+  const [hasCancelled, setHasCancelled] = React.useState(
+    status === "CANCELLED"
+  );
   const [error, setError] = React.useState<string | null>(null);
 
   async function handleConfirmCancel() {
@@ -50,38 +51,44 @@ export function CancelClient({
           setError(res.message || "Failed to cancel appointment.");
         }
       } catch {
-        setError("An unexpected error occurred while processing your cancellation.");
+        setError(
+          "An unexpected error occurred while processing your cancellation."
+        );
       }
     });
   }
 
-  // 1. STATE: Already Cancelled
+  // 1. Already Cancelled
   if (hasCancelled || status === "CANCELLED") {
     return (
       <div className="space-y-6">
-        <div className="text-center space-y-3">
-          <div className="inline-flex size-16 items-center justify-center rounded-2xl bg-destructive/10 text-destructive ring-8 ring-destructive/5 animate-in zoom-in-50 duration-300">
-            <CalendarX2 className="size-8" />
+        <div className="space-y-3 text-center">
+          <div className="bg-destructive/10 text-destructive mx-auto inline-flex size-14 items-center justify-center rounded-2xl">
+            <CalendarX2 className="size-7" />
           </div>
-          <div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-destructive/10 text-destructive mb-2">
+          <div className="space-y-1.5">
+            <p className="text-destructive text-xs font-semibold tracking-wider uppercase">
               Appointment Cancelled
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               This appointment is cancelled
             </h1>
-            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
-              Your appointment with <span className="font-semibold text-foreground">{tenantName}</span> has been cancelled and the time slot has been released.
+            <p className="text-muted-foreground mx-auto max-w-md text-sm">
+              Your appointment with{" "}
+              <span className="text-foreground font-semibold">
+                {tenantName}
+              </span>{" "}
+              has been cancelled and the time slot has been released.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+        <div className="flex flex-col gap-3 pt-2 sm:flex-row">
           <Link
             href={`/b/${tenantSlug}`}
             className={cn(
               buttonVariants({ variant: "default", size: "lg" }),
-              "w-full sm:flex-1 h-11 rounded-xl font-bold gap-2 text-center"
+              "h-11 w-full gap-2 rounded-xl text-center font-semibold sm:flex-1"
             )}
           >
             <span>Book a New Appointment</span>
@@ -92,33 +99,34 @@ export function CancelClient({
     );
   }
 
-  // 2. STATE: Past Appointment
+  // 2. Past Appointment
   if (isPast) {
     return (
       <div className="space-y-6">
-        <div className="text-center space-y-3">
-          <div className="inline-flex size-16 items-center justify-center rounded-2xl bg-muted text-muted-foreground ring-8 ring-muted/50">
-            <Clock className="size-8" />
+        <div className="space-y-3 text-center">
+          <div className="bg-muted text-muted-foreground mx-auto inline-flex size-14 items-center justify-center rounded-2xl">
+            <Clock className="size-7" />
           </div>
-          <div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-muted text-muted-foreground mb-2">
+          <div className="space-y-1.5">
+            <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
               Past Appointment
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Appointment has passed
             </h1>
-            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
-              This appointment has already taken place and cannot be cancelled online.
+            <p className="text-muted-foreground mx-auto max-w-md text-sm">
+              This appointment has already taken place and cannot be cancelled
+              online.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+        <div className="flex flex-col gap-3 pt-2 sm:flex-row">
           <Link
             href={`/b/${tenantSlug}`}
             className={cn(
               buttonVariants({ variant: "default", size: "lg" }),
-              "w-full sm:flex-1 h-11 rounded-xl font-bold gap-2 text-center"
+              "h-11 w-full gap-2 rounded-xl text-center font-semibold sm:flex-1"
             )}
           >
             <span>Book Another Appointment</span>
@@ -129,33 +137,38 @@ export function CancelClient({
     );
   }
 
-  // 3. STATE: Outside 2-hour window (too late to cancel online)
+  // 3. Outside 2-hour window
   if (!canCancelBooking) {
     return (
       <div className="space-y-6">
-        <div className="text-center space-y-3">
-          <div className="inline-flex size-16 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 ring-8 ring-amber-500/5">
-            <AlertTriangle className="size-8" />
+        <div className="space-y-3 text-center">
+          <div className="mx-auto inline-flex size-14 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600">
+            <AlertTriangle className="size-7" />
           </div>
-          <div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 mb-2">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold tracking-wider text-amber-700 uppercase dark:text-amber-400">
               Cancellation Window Closed
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Too close to start time
             </h1>
-            <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
-              Appointments can only be cancelled up to 2 hours before the scheduled time. Because your appointment is starting shortly, please contact <span className="font-semibold text-foreground">{tenantName}</span> directly.
+            <p className="text-muted-foreground mx-auto max-w-md text-sm">
+              Appointments can only be cancelled online up to 2 hours before the
+              scheduled start. Please contact{" "}
+              <span className="text-foreground font-semibold">
+                {tenantName}
+              </span>{" "}
+              directly.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+        <div className="flex flex-col gap-3 pt-2 sm:flex-row">
           <Link
             href={`/b/${tenantSlug}/confirmed/${cancelToken}`}
             className={cn(
               buttonVariants({ variant: "outline", size: "lg" }),
-              "w-full sm:flex-1 h-11 rounded-xl text-center"
+              "h-11 w-full rounded-xl text-center sm:flex-1"
             )}
           >
             View Appointment Details
@@ -164,7 +177,7 @@ export function CancelClient({
             href={`/b/${tenantSlug}`}
             className={cn(
               buttonVariants({ variant: "default", size: "lg" }),
-              "w-full sm:flex-1 h-11 rounded-xl font-bold gap-2 text-center"
+              "h-11 w-full gap-2 rounded-xl text-center font-semibold sm:flex-1"
             )}
           >
             <span>Return to {tenantName}</span>
@@ -175,48 +188,53 @@ export function CancelClient({
     );
   }
 
-  // 4. STATE: Cancellable
+  // 4. Cancellable
   return (
     <div className="space-y-6">
-      <div className="text-center space-y-3">
-        <div className="inline-flex size-16 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 ring-8 ring-amber-500/5 animate-in zoom-in-50 duration-300">
-          <AlertTriangle className="size-8" />
+      <div className="space-y-3 text-center">
+        <div className="mx-auto inline-flex size-14 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600">
+          <AlertTriangle className="size-7" />
         </div>
-        <div>
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 mb-2">
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold tracking-wider text-amber-700 uppercase dark:text-amber-400">
             Cancel Appointment
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          </p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
             Are you sure you want to cancel?
           </h1>
-          <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
-            Cancelling will release your time slot so others can book it. This action cannot be undone.
+          <p className="text-muted-foreground mx-auto max-w-md text-sm">
+            Cancelling releases your time slot so others can book it. This
+            action cannot be undone.
           </p>
         </div>
       </div>
 
       {error && (
-        <Card className="border-destructive/30 bg-destructive/10 p-4 text-xs text-destructive flex items-center gap-2">
+        <div
+          role="alert"
+          className="border-destructive/30 bg-destructive/10 text-destructive flex items-center gap-2 rounded-xl border p-4 text-xs font-medium"
+        >
           <AlertTriangle className="size-4 shrink-0" />
           <span>{error}</span>
-        </Card>
+        </div>
       )}
 
-      {/* Warning Notice Card */}
-      <Card className="border-amber-500/30 bg-amber-500/5 p-4 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5 rounded-xl">
-        <Info className="size-4 shrink-0 mt-0.5 text-amber-600" />
+      <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 text-xs text-amber-900 dark:text-amber-300">
+        <Info className="mt-0.5 size-4 shrink-0 text-amber-600" />
         <p className="leading-relaxed">
-          You are cancelling your booking with <span className="font-semibold">{tenantName}</span>. If you only need to change your time, you may cancel now and pick a new slot on their booking page.
+          You are cancelling your booking with{" "}
+          <span className="font-semibold">{tenantName}</span>. If you only need
+          to change your time, cancel now and select a new slot on their booking
+          page.
         </p>
-      </Card>
+      </div>
 
-      {/* Actions */}
-      <div className="flex flex-col sm:flex-row gap-3 pt-2">
+      <div className="flex flex-col gap-3 pt-2 sm:flex-row">
         <Link
           href={`/b/${tenantSlug}/confirmed/${cancelToken}`}
           className={cn(
             buttonVariants({ variant: "outline", size: "lg" }),
-            "w-full sm:flex-1 h-11 rounded-xl text-center"
+            "h-11 w-full rounded-xl text-center sm:flex-1"
           )}
         >
           Keep Appointment
@@ -227,7 +245,7 @@ export function CancelClient({
           size="lg"
           disabled={isPending}
           onClick={handleConfirmCancel}
-          className="w-full sm:flex-1 h-11 rounded-xl font-bold gap-2 text-center"
+          className="h-11 w-full gap-2 rounded-xl text-center font-semibold sm:flex-1"
         >
           {isPending ? (
             <>

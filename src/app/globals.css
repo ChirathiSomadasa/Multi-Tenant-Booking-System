@@ -8,11 +8,11 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans:
-    "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    var(--font-app-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono:
-    "Geist Mono", ui-monospace, SFMono-Regular, Roboto Mono, Menlo, Monaco, Consolas, monospace;
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-heading:
-    "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    var(--font-app-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -52,72 +52,72 @@
 }
 
 :root {
-  --background: oklch(0.995 0.003 260);
-  --foreground: oklch(0.18 0.02 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.02 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.02 260);
-  --primary: oklch(0.5 0.22 265);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.02 265);
-  --secondary-foreground: oklch(0.35 0.12 265);
-  --muted: oklch(0.965 0.008 260);
-  --muted-foreground: oklch(0.48 0.02 260);
-  --accent: oklch(0.94 0.04 265);
-  --accent-foreground: oklch(0.25 0.1 265);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.91 0.01 260);
-  --input: oklch(0.91 0.01 260);
-  --ring: oklch(0.5 0.22 265 / 0.5);
-  --chart-1: oklch(0.5 0.22 265);
-  --chart-2: oklch(0.6 0.18 200);
-  --chart-3: oklch(0.65 0.18 150);
-  --chart-4: oklch(0.7 0.18 80);
-  --chart-5: oklch(0.55 0.22 320);
+  --background: #faf8f5;
+  --foreground: #0c0a09;
+  --card: #ffffff;
+  --card-foreground: #0c0a09;
+  --popover: #ffffff;
+  --popover-foreground: #0c0a09;
+  --primary: #047857;
+  --primary-foreground: #ffffff;
+  --secondary: #f3efe8;
+  --secondary-foreground: #1c1917;
+  --muted: #f3efe8;
+  --muted-foreground: #57534e;
+  --accent: #ecfdf5;
+  --accent-foreground: #065f46;
+  --destructive: #dc2626;
+  --border: #e7e2da;
+  --input: #e7e2da;
+  --ring: rgba(4, 120, 87, 0.45);
+  --chart-1: #047857;
+  --chart-2: #0d9488;
+  --chart-3: #059669;
+  --chart-4: #d97706;
+  --chart-5: #57534e;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.005 260);
-  --sidebar-foreground: oklch(0.18 0.02 260);
-  --sidebar-primary: oklch(0.5 0.22 265);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.96 0.02 265);
-  --sidebar-accent-foreground: oklch(0.35 0.12 265);
-  --sidebar-border: oklch(0.91 0.01 260);
-  --sidebar-ring: oklch(0.5 0.22 265 / 0.5);
+  --sidebar: #f5f2ec;
+  --sidebar-foreground: #0c0a09;
+  --sidebar-primary: #047857;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ecfdf5;
+  --sidebar-accent-foreground: #065f46;
+  --sidebar-border: #e7e2da;
+  --sidebar-ring: rgba(4, 120, 87, 0.45);
 }
 
 .dark {
-  --background: oklch(0.14 0.02 260);
-  --foreground: oklch(0.98 0 0);
-  --card: oklch(0.18 0.02 260);
-  --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.18 0.02 260);
-  --popover-foreground: oklch(0.98 0 0);
-  --primary: oklch(0.65 0.2 265);
-  --primary-foreground: oklch(0.14 0.02 260);
-  --secondary: oklch(0.24 0.04 265);
-  --secondary-foreground: oklch(0.92 0.02 265);
-  --muted: oklch(0.22 0.02 260);
-  --muted-foreground: oklch(0.7 0.02 260);
-  --accent: oklch(0.26 0.05 265);
-  --accent-foreground: oklch(0.95 0.02 265);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.65 0.2 265 / 0.5);
-  --chart-1: oklch(0.65 0.2 265);
-  --chart-2: oklch(0.7 0.16 200);
-  --chart-3: oklch(0.75 0.16 150);
-  --chart-4: oklch(0.8 0.16 80);
-  --chart-5: oklch(0.7 0.2 320);
-  --sidebar: oklch(0.16 0.02 260);
-  --sidebar-foreground: oklch(0.98 0 0);
-  --sidebar-primary: oklch(0.65 0.2 265);
-  --sidebar-primary-foreground: oklch(0.14 0.02 260);
-  --sidebar-accent: oklch(0.24 0.04 265);
-  --sidebar-accent-foreground: oklch(0.92 0.02 265);
-  --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: oklch(0.65 0.2 265 / 0.5);
+  --background: #0c0a09;
+  --foreground: #fafaf9;
+  --card: #1c1917;
+  --card-foreground: #fafaf9;
+  --popover: #1c1917;
+  --popover-foreground: #fafaf9;
+  --primary: #10b981;
+  --primary-foreground: #022c22;
+  --secondary: #292524;
+  --secondary-foreground: #f5f5f4;
+  --muted: #292524;
+  --muted-foreground: #a8a29e;
+  --accent: rgba(16, 185, 129, 0.14);
+  --accent-foreground: #6ee7b7;
+  --destructive: #ef4444;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.14);
+  --ring: rgba(16, 185, 129, 0.5);
+  --chart-1: #10b981;
+  --chart-2: #14b8a6;
+  --chart-3: #34d399;
+  --chart-4: #f59e0b;
+  --chart-5: #a8a29e;
+  --sidebar: #141210;
+  --sidebar-foreground: #fafaf9;
+  --sidebar-primary: #10b981;
+  --sidebar-primary-foreground: #022c22;
+  --sidebar-accent: rgba(16, 185, 129, 0.14);
+  --sidebar-accent-foreground: #6ee7b7;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: rgba(16, 185, 129, 0.5);
 }
 
 @layer base {
@@ -156,7 +156,8 @@
    LANDING PAGE SCOPED THEME & ANIMATIONS
    Scoped under .landing so dashboard and auth pages remain unaffected.
    ========================================================================== */
-.landing {
+.landing,
+.auth-theme {
   --background: #faf8f5;
   --foreground: #0c0a09;
   --card: #ffffff;
@@ -174,10 +175,14 @@
   --border: #e7e2da;
   --input: #e7e2da;
   --ring: rgba(4, 120, 87, 0.45);
+}
+
+.landing {
   font-family: var(--font-landing-sans), var(--font-sans);
 }
 
-.dark .landing {
+.dark .landing,
+.dark .auth-theme {
   --background: #0c0a09;
   --foreground: #fafaf9;
   --card: #1c1917;
