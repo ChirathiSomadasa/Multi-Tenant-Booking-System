@@ -128,6 +128,7 @@ model Booking {
   cancelToken    String        @unique @default(cuid())
   reminderSentAt DateTime?
   createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
 
   tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   service    Service    @relation(fields: [serviceId], references: [id], onDelete: Restrict)
@@ -136,6 +137,7 @@ model Booking {
 
   @@index([tenantId])
   @@index([tenantId, startsAt])
+  @@index([tenantId, updatedAt])
   @@index([membershipId, startsAt])
   @@index([serviceId])
   @@index([customerId])

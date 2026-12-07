@@ -235,6 +235,193 @@ describe.skipIf(!hasDb)(
         expect(page2.page).toBe(2);
         expect(page1.bookings[0].id).not.toBe(page2.bookings[0].id);
       });
+
+      describe("10-per-page pagination & clamping", () => {
+        let tenantP: { id: string };
+        let userPId: string;
+        const createdIds: string[] = [];
+
+        beforeAll(async () => {
+          const randP = `${Date.now()}-p-${Math.random().toString(36).slice(2, 7)}`;
+          tenantP = await db.tenant.create({
+            data: {
+              name: `Paginated Tenant ${randP}`,
+              slug: `paginated-tenant-${randP}`,
+              timezone: "Asia/Colombo",
+            },
+          });
+
+          const userP = await db.user.create({
+            data: {
+              email: `paginated-owner-${randP}@example.com`,
+              name: "Owner P",
+            },
+          });
+          userPId = userP.id;
+
+          const memberP = await db.membership.create({
+            data: {
+              tenantId: tenantP.id,
+              userId: userP.id,
+              role: Role.OWNER,
+            },
+          });
+
+          const serviceP = await db.service.create({
+            data: {
+              tenantId: tenantP.id,
+              name: "Consultation",
+              durationMin: 30,
+              priceCents: 1500,
+            },
+          });
+
+          const customerP = await db.customer.create({
+            data: {
+              tenantId: tenantP.id,
+              name: "Customer P",
+              email: `cust-p-${randP}@example.com`,
+            },
+          });
+
+          const baseTime = new Date("2026-10-01T08:00:00Z").getTime();
+          const baseUpdated = Date.now() - 60 * 60 * 1000;
+          for (let i = 0; i < 13; i++) {
+            const startsAt = new Date(baseTime + i * 60 * 60 * 1000);
+            const endsAt = new Date(startsAt.getTime() + 30 * 60 * 1000);
+            const b = await db.booking.create({
+              data: {
+                tenantId: tenantP.id,
+                serviceId: serviceP.id,
+                membershipId: memberP.id,
+                customerId: customerP.id,
+                startsAt,
+                endsAt,
+                updatedAt: new Date(baseUpdated + i * 1000),
+                status: BookingStatus.CONFIRMED,
+                cancelToken: `tok-p-${randP}-${i}`,
+              },
+            });
+            createdIds.push(b.id);
+          }
+        });
+
+        afterAll(async () => {
+          if (createdIds.length > 0) {
+            await db.booking.deleteMany({ where: { id: { in: createdIds } } });
+          }
+          if (tenantP?.id) {
+            await db.tenant.delete({ where: { id: tenantP.id } });
+          }
+          if (userPId) {
+            await db.user.delete({ where: { id: userPId } });
+          }
+        });
+
+        it("returns 10 of 13 on page 1 and 3 on page 2 with no overlap", async () => {
+          const p1 = await listBookings(
+            tenantP.id,
+            {},
+            { page: 1, pageSize: 10 }
+          );
+          expect(p1.items).toHaveLength(10);
+          expect(p1.total).toBe(13);
+          expect(p1.page).toBe(1);
+          expect(p1.pageSize).toBe(10);
+          expect(p1.totalPages).toBe(2);
+
+          const p2 = await listBookings(
+            tenantP.id,
+            {},
+            { page: 2, pageSize: 10 }
+          );
+          expect(p2.items).toHaveLength(3);
+          expect(p2.total).toBe(13);
+          expect(p2.page).toBe(2);
+          expect(p2.totalPages).toBe(2);
+
+          const p1Ids = new Set(p1.items.map((b) => b.id));
+          for (const row of p2.items) {
+            expect(p1Ids.has(row.id)).toBe(false);
+          }
+          expect(p1Ids.has(bookingB1.id)).toBe(false);
+          expect(p2.items.some((b) => b.id === bookingB1.id)).toBe(false);
+        });
+
+        it("clamps out-of-range page numbers (< 1 and > totalPages)", async () => {
+          const low = await listBookings(
+            tenantP.id,
+            {},
+            { page: -5, pageSize: 10 }
+          );
+          expect(low.page).toBe(1);
+          expect(low.items).toHaveLength(10);
+          expect(low.total).toBe(13);
+
+          const high = await listBookings(
+            tenantP.id,
+            {},
+            { page: 99, pageSize: 10 }
+          );
+          expect(high.page).toBe(2);
+          expect(high.items).toHaveLength(3);
+          expect(high.total).toBe(13);
+        });
+
+        it("never includes another tenant's bookings in items or total", async () => {
+          const resultB = await listBookings(
+            tenantB.id,
+            {},
+            { page: 1, pageSize: 10 }
+          );
+          expect(resultB.total).toBe(1);
+          expect(resultB.items).toHaveLength(1);
+          expect(resultB.items[0].id).toBe(bookingB1.id);
+        });
+
+        it("supports recent (default) and date sorting with consistent totals", async () => {
+          const recentPage1 = await listBookings(
+            tenantP.id,
+            { sort: "recent" },
+            { page: 1, pageSize: 10 }
+          );
+          const datePage1 = await listBookings(
+            tenantP.id,
+            { sort: "date" },
+            { page: 1, pageSize: 10 }
+          );
+
+          expect(recentPage1.total).toBe(13);
+          expect(recentPage1.totalPages).toBe(2);
+          expect(datePage1.total).toBe(13);
+          expect(datePage1.totalPages).toBe(2);
+
+          // Most recently updated seeded booking (i=12) is first under "recent"
+          expect(recentPage1.items[0].id).toBe(createdIds[12]);
+          // Earliest appointment date (i=0) is first under "date"
+          expect(datePage1.items[0].id).toBe(createdIds[0]);
+
+          // Updating the oldest booking's status moves it to position 1 in "recent"
+          await updateBookingStatus(
+            tenantP.id,
+            createdIds[0],
+            BookingStatus.COMPLETED
+          );
+
+          const afterUpdate = await listBookings(
+            tenantP.id,
+            { sort: "recent" },
+            { page: 1, pageSize: 10 }
+          );
+          expect(afterUpdate.items[0].id).toBe(createdIds[0]);
+          expect(afterUpdate.items[0].status).toBe(BookingStatus.COMPLETED);
+          expect(afterUpdate.total).toBe(13);
+          expect(afterUpdate.totalPages).toBe(2);
+          expect(
+            afterUpdate.items.some((b) => b.id === bookingB1.id)
+          ).toBe(false);
+        });
+      });
     });
 
     describe("updateBookingStatus", () => {

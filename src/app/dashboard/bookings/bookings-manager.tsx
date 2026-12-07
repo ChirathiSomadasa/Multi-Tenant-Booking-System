@@ -34,6 +34,7 @@ export interface BookingDisplayItem {
   id: string;
   startsAt: Date | string;
   endsAt: Date | string;
+  updatedAt: Date | string;
   status: BookingStatusValue;
   customer: {
     id: string;
@@ -61,7 +62,9 @@ interface BookingsManagerProps {
   initialBookings: BookingDisplayItem[];
   totalCount: number;
   currentPage: number;
+  pageSize: number;
   totalPages: number;
+  currentSort: "recent" | "date";
   tenantTimezone: string;
   tenantSlug: string;
   isOwner: boolean;
@@ -70,14 +73,63 @@ interface BookingsManagerProps {
     startDate?: string;
     endDate?: string;
     page?: number;
+    sort?: "recent" | "date";
   };
+}
+
+function formatRelativeUpdated(
+  updatedAt: Date | string,
+  timeZone: string
+): string {
+  const updatedMs = new Date(updatedAt).getTime();
+  if (!Number.isFinite(updatedMs)) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - updatedMs) / 1000));
+  if (diffSec < 60) return "Updated just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `Updated ${diffMin} min ago`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `Updated ${diffHours} h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 7) return `Updated ${diffDays} d ago`;
+  try {
+    const formatted = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      month: "short",
+      day: "numeric",
+    }).format(new Date(updatedMs));
+    return `Updated ${formatted}`;
+  } catch {
+    return `Updated ${new Date(updatedMs).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    })}`;
+  }
+}
+
+function getVisiblePageNumbers(
+  currentPage: number,
+  totalPages: number
+): (number | "ellipsis")[] {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const pages: (number | "ellipsis")[] = [1];
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+  if (start > 2) pages.push("ellipsis");
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (end < totalPages - 1) pages.push("ellipsis");
+  pages.push(totalPages);
+  return pages;
 }
 
 export function BookingsManager({
   initialBookings,
   totalCount,
   currentPage,
+  pageSize,
   totalPages,
+  currentSort,
   tenantTimezone,
   tenantSlug,
   currentFilters,
@@ -92,17 +144,21 @@ export function BookingsManager({
     currentFilters.startDate || ""
   );
   const [endDate, setEndDate] = React.useState(currentFilters.endDate || "");
+  const [sortOrder, setSortOrder] = React.useState<"recent" | "date">(
+    currentSort
+  );
 
   const [updatingId, setUpdatingId] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = React.useState<string | null>(null);
 
-  function navigateWithFilters(newOverrides: {
+  function buildBookingsHref(newOverrides: {
     status?: string;
     startDate?: string;
     endDate?: string;
     page?: number;
+    sort?: "recent" | "date";
   }) {
-    setActionError(null);
     const targetStatus =
       newOverrides.status !== undefined ? newOverrides.status : statusFilter;
     const targetStart =
@@ -112,6 +168,8 @@ export function BookingsManager({
     const targetEnd =
       newOverrides.endDate !== undefined ? newOverrides.endDate : endDate;
     const targetPage = newOverrides.page !== undefined ? newOverrides.page : 1;
+    const targetSort =
+      newOverrides.sort !== undefined ? newOverrides.sort : sortOrder;
 
     const params = new URLSearchParams();
     if (targetStatus && targetStatus !== "ALL") {
@@ -123,13 +181,29 @@ export function BookingsManager({
     if (targetEnd) {
       params.set("endDate", targetEnd);
     }
+    if (targetSort !== "recent") {
+      params.set("sort", targetSort);
+    }
     if (targetPage > 1) {
       params.set("page", String(targetPage));
     }
 
+    const queryStr = params.toString();
+    return `/dashboard/bookings${queryStr ? `?${queryStr}` : ""}`;
+  }
+
+  function navigateWithFilters(newOverrides: {
+    status?: string;
+    startDate?: string;
+    endDate?: string;
+    page?: number;
+    sort?: "recent" | "date";
+  }) {
+    setActionError(null);
+    setActionSuccess(null);
+    const href = buildBookingsHref(newOverrides);
     startTransition(() => {
-      const queryStr = params.toString();
-      router.push(`/dashboard/bookings${queryStr ? `?${queryStr}` : ""}`);
+      router.push(href);
     });
   }
 
@@ -197,6 +271,7 @@ export function BookingsManager({
     newStatus: BookingStatusValue
   ) {
     setActionError(null);
+    setActionSuccess(null);
     setUpdatingId(bookingId);
 
     try {
@@ -208,6 +283,19 @@ export function BookingsManager({
       if (!res.success) {
         setActionError(res.error || "Failed to update booking status.");
       } else {
+        const label =
+          newStatus === "COMPLETED"
+            ? "completed"
+            : newStatus === "NO_SHOW"
+              ? "no-show"
+              : newStatus === "CANCELLED"
+                ? "cancelled"
+                : newStatus.toLowerCase();
+        setActionSuccess(
+          sortOrder === "recent"
+            ? `Booking marked as ${label} and moved to the top.`
+            : `Booking marked as ${label}.`
+        );
         startTransition(() => {
           router.refresh();
         });
@@ -222,8 +310,8 @@ export function BookingsManager({
   const isFiltered =
     statusFilter !== "ALL" || Boolean(startDate) || Boolean(endDate);
 
-  const startRecord = totalCount === 0 ? 0 : (currentPage - 1) * 20 + 1;
-  const endRecord = Math.min(currentPage * 20, totalCount);
+  const startRecord = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const endRecord = Math.min(currentPage * pageSize, totalCount);
 
   return (
     <div className="space-y-6">
@@ -253,7 +341,7 @@ export function BookingsManager({
         </Link>
       </div>
 
-      {/* Action Error Alert */}
+      {/* Action Error / Success Alerts */}
       {actionError && (
         <div
           role="alert"
@@ -264,6 +352,23 @@ export function BookingsManager({
           <button
             type="button"
             onClick={() => setActionError(null)}
+            className="text-xs font-medium hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {actionSuccess && (
+        <div
+          role="status"
+          className="border-primary/25 bg-accent/60 text-accent-foreground flex items-center gap-3 rounded-xl border p-3.5 text-sm"
+        >
+          <CheckCircle2 className="text-primary size-4 shrink-0" />
+          <span className="flex-1">{actionSuccess}</span>
+          <button
+            type="button"
+            onClick={() => setActionSuccess(null)}
             className="text-xs font-medium hover:underline"
           >
             Dismiss
@@ -406,18 +511,43 @@ export function BookingsManager({
 
       {/* Appointments Table Container */}
       <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-2xs">
-        <div className="border-border flex items-center justify-between border-b px-5 py-3.5">
+        <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
           <div className="text-muted-foreground text-xs font-medium">
             {totalCount === 0
               ? "No bookings found"
-              : `Showing ${startRecord}–${endRecord} of ${totalCount} bookings (${tenantTimezone})`}
+              : `Showing ${startRecord}-${endRecord} of ${totalCount} bookings (${tenantTimezone})`}
           </div>
-          {isPending && (
-            <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
-              <Loader2 className="size-3.5 animate-spin" />
-              <span>Updating...</span>
+          <div className="flex items-center gap-3">
+            {isPending && (
+              <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                <Loader2 className="size-3.5 animate-spin" />
+                <span>Updating...</span>
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="bookings-sort"
+                className="text-muted-foreground text-xs font-medium"
+              >
+                Sort by
+              </label>
+              <select
+                id="bookings-sort"
+                value={sortOrder}
+                onChange={(e) => {
+                  const nextSort =
+                    e.target.value === "date" ? "date" : "recent";
+                  setSortOrder(nextSort);
+                  navigateWithFilters({ sort: nextSort, page: 1 });
+                }}
+                disabled={isPending}
+                className="border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-8 rounded-lg border px-2.5 text-xs font-medium outline-none focus-visible:ring-[3px]"
+              >
+                <option value="recent">Recently updated</option>
+                <option value="date">Appointment date</option>
+              </select>
             </div>
-          )}
+          </div>
         </div>
 
         {initialBookings.length === 0 ? (
@@ -516,6 +646,14 @@ export function BookingsManager({
 
                         <td className="px-5 py-4 align-top">
                           <StatusBadge status={b.status} />
+                          {sortOrder === "recent" && (
+                            <div className="text-muted-foreground mt-1 text-[11px]">
+                              {formatRelativeUpdated(
+                                b.updatedAt,
+                                tenantTimezone
+                              )}
+                            </div>
+                          )}
                         </td>
 
                         <td className="px-5 py-4 text-right align-top">
@@ -610,7 +748,14 @@ export function BookingsManager({
                           {b.customer.email}
                         </div>
                       </div>
-                      <StatusBadge status={b.status} />
+                      <div className="flex flex-col items-end gap-1">
+                        <StatusBadge status={b.status} />
+                        {sortOrder === "recent" && (
+                          <span className="text-muted-foreground text-[11px]">
+                            {formatRelativeUpdated(b.updatedAt, tenantTimezone)}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="text-muted-foreground space-y-1 text-xs">
@@ -694,8 +839,11 @@ export function BookingsManager({
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="border-border flex items-center justify-between border-t px-5 py-3">
-            <div className="text-muted-foreground text-xs">
+          <nav
+            aria-label="Pagination"
+            className="border-border flex flex-col gap-3 border-t px-5 py-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="text-muted-foreground text-center text-xs sm:text-left">
               Page{" "}
               <span className="text-foreground font-semibold">
                 {currentPage}
@@ -706,29 +854,94 @@ export function BookingsManager({
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={currentPage <= 1 || isPending}
-                onClick={() => navigateWithFilters({ page: currentPage - 1 })}
-                className="h-8 gap-1 rounded-lg text-xs"
-              >
-                <ChevronLeft className="size-3.5" />
-                <span>Previous</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={currentPage >= totalPages || isPending}
-                onClick={() => navigateWithFilters({ page: currentPage + 1 })}
-                className="h-8 gap-1 rounded-lg text-xs"
-              >
-                <span>Next</span>
-                <ChevronRight className="size-3.5" />
-              </Button>
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {currentPage <= 1 ? (
+                <span
+                  role="link"
+                  aria-disabled="true"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "pointer-events-none h-8 gap-1 rounded-lg text-xs opacity-45 select-none"
+                  )}
+                >
+                  <ChevronLeft className="size-3.5" />
+                  <span>Previous</span>
+                </span>
+              ) : (
+                <Link
+                  href={buildBookingsHref({ page: currentPage - 1 })}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "h-8 gap-1 rounded-lg text-xs"
+                  )}
+                >
+                  <ChevronLeft className="size-3.5" />
+                  <span>Previous</span>
+                </Link>
+              )}
+
+              {totalPages > 3 &&
+                getVisiblePageNumbers(currentPage, totalPages).map((item, idx) =>
+                  item === "ellipsis" ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      className="text-muted-foreground px-1 text-xs"
+                      aria-hidden="true"
+                    >
+                      …
+                    </span>
+                  ) : item === currentPage ? (
+                    <Link
+                      key={item}
+                      href={buildBookingsHref({ page: item })}
+                      aria-current="page"
+                      className={cn(
+                        buttonVariants({ variant: "default", size: "sm" }),
+                        "h-8 min-w-8 rounded-lg px-2.5 text-xs font-semibold"
+                      )}
+                    >
+                      {item}
+                    </Link>
+                  ) : (
+                    <Link
+                      key={item}
+                      href={buildBookingsHref({ page: item })}
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "sm" }),
+                        "h-8 min-w-8 rounded-lg px-2.5 text-xs"
+                      )}
+                    >
+                      {item}
+                    </Link>
+                  )
+                )}
+
+              {currentPage >= totalPages ? (
+                <span
+                  role="link"
+                  aria-disabled="true"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "pointer-events-none h-8 gap-1 rounded-lg text-xs opacity-45 select-none"
+                  )}
+                >
+                  <span>Next</span>
+                  <ChevronRight className="size-3.5" />
+                </span>
+              ) : (
+                <Link
+                  href={buildBookingsHref({ page: currentPage + 1 })}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "h-8 gap-1 rounded-lg text-xs"
+                  )}
+                >
+                  <span>Next</span>
+                  <ChevronRight className="size-3.5" />
+                </Link>
+              )}
             </div>
-          </div>
+          </nav>
         )}
       </div>
     </div>

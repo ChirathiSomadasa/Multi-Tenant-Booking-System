@@ -14,6 +14,8 @@ import { localMinuteToUtcDate } from "@/lib/availability";
 
 export { formatBookingDateTime };
 
+export type BookingSortOption = "recent" | "date";
+
 export interface ListBookingsFilters {
   status?: BookingStatus | "ALL";
   startDate?: string | Date;
@@ -21,6 +23,7 @@ export interface ListBookingsFilters {
   page?: number;
   pageSize?: number;
   orderBy?: "asc" | "desc";
+  sort?: BookingSortOption;
 }
 
 export type BookingItem = Booking & {
@@ -46,7 +49,14 @@ export type BookingItem = Booking & {
   } | null;
 };
 
+export interface ListBookingsPagination {
+  page?: number;
+  pageSize?: number;
+}
+
 export interface ListBookingsResult {
+  items: BookingItem[];
+  total: number;
   bookings: BookingItem[];
   totalCount: number;
   page: number;
@@ -56,17 +66,24 @@ export interface ListBookingsResult {
 
 /**
  * Lists bookings belonging to a specific tenant with status and date filters,
- * ordered upcoming first (startsAt: asc) by default, with pagination (default 20).
+ * ordered by recently updated ("recent": updatedAt desc, id desc) by default,
+ * or by appointment date ("date": startsAt asc, id asc), with pagination (default 10).
  *
  * Strict multi-tenant isolation: Always filters by tenantId.
  */
 export async function listBookings(
   tenantId: string,
-  filters?: ListBookingsFilters
+  filters?: ListBookingsFilters,
+  pagination?: ListBookingsPagination
 ): Promise<ListBookingsResult> {
-  const page = Math.max(1, filters?.page ?? 1);
-  const pageSize = Math.max(1, filters?.pageSize ?? 20);
-  const skip = (page - 1) * pageSize;
+  const requestedPage = Math.max(1, pagination?.page ?? filters?.page ?? 1);
+  const pageSize = Math.max(1, pagination?.pageSize ?? filters?.pageSize ?? 10);
+  const sort: BookingSortOption = filters?.sort ?? "recent";
+  const dateOrder = filters?.orderBy ?? "asc";
+  const orderBy: Prisma.BookingOrderByWithRelationInput[] =
+    sort === "date"
+      ? [{ startsAt: dateOrder }, { id: dateOrder }]
+      : [{ updatedAt: "desc" }, { id: "desc" }];
 
   const whereClause: Prisma.BookingWhereInput = {
     tenantId,
@@ -106,56 +123,73 @@ export async function listBookings(
     whereClause.startsAt = startsAtFilter;
   }
 
-  const [bookings, totalCount] = await Promise.all([
-    db.booking.findMany({
-      where: whereClause,
-      include: {
-        customer: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            phone: true,
+  const { items, total, page, totalPages } = await db.$transaction(
+    async (tx) => {
+      const totalCount = await tx.booking.count({
+        where: whereClause,
+      });
+
+      const computedTotalPages = Math.ceil(totalCount / pageSize);
+      const clampedPage =
+        computedTotalPages === 0
+          ? 1
+          : Math.min(Math.max(1, requestedPage), computedTotalPages);
+      const skip = (clampedPage - 1) * pageSize;
+
+      const rows = await tx.booking.findMany({
+        where: whereClause,
+        include: {
+          customer: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+            },
           },
-        },
-        service: {
-          select: {
-            id: true,
-            name: true,
-            durationMin: true,
-            priceCents: true,
+          service: {
+            select: {
+              id: true,
+              name: true,
+              durationMin: true,
+              priceCents: true,
+            },
           },
-        },
-        membership: {
-          select: {
-            id: true,
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
+          membership: {
+            select: {
+              id: true,
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                },
               },
             },
           },
         },
-      },
-      orderBy: {
-        startsAt: filters?.orderBy ?? "asc",
-      },
-      skip,
-      take: pageSize,
-    }),
-    db.booking.count({
-      where: whereClause,
-    }),
-  ]);
+        orderBy,
+        skip,
+        take: pageSize,
+      });
+
+      return {
+        items: rows,
+        total: totalCount,
+        page: clampedPage,
+        totalPages: computedTotalPages,
+      };
+    }
+  );
 
   return {
-    bookings,
-    totalCount,
+    items,
+    total,
+    bookings: items,
+    totalCount: total,
     page,
     pageSize,
-    totalPages: Math.ceil(totalCount / pageSize),
+    totalPages,
   };
 }
 
