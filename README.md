@@ -111,18 +111,17 @@ Copy `.env.example` to `.env` and populate the variables:
 cp .env.example .env
 ```
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `DATABASE_URL` | Yes | Neon Postgres **pooled** connection string used by the application runtime. |
-| `DIRECT_URL` | Yes | Neon Postgres **direct** (unpooled) connection string used by Prisma migrations. |
-| `AUTH_SECRET` | Yes | Secret key used by Better Auth to sign and encrypt session tokens. |
-| `NEXT_PUBLIC_APP_URL` | Yes | Public base URL of the app (e.g. `http://localhost:3000` or your Vercel URL). |
-| `GOOGLE_CLIENT_ID` | No | Google OAuth client ID for Google Sign-In. |
-| `GOOGLE_CLIENT_SECRET` | No | Google OAuth client secret for Google Sign-In. |
-| `SMTP_USER` | No | Gmail address for sending confirmation emails via Nodemailer. |
-| `SMTP_PASS` | No | Gmail app password for Nodemailer SMTP. |
-| `EMAIL_FROM` | No | Sender header for confirmation emails (e.g. `BookEase <you@gmail.com>`). |
-| `RESEND_API_KEY` | No | Resend API key (used if Gmail SMTP credentials are not set). |
+| Variable | Description |
+| --- | --- |
+| `DATABASE_URL` | Neon Postgres **pooled** connection string used by the application runtime. |
+| `DIRECT_URL` | Neon Postgres **direct** (unpooled) connection string used by Prisma migrations. |
+| `AUTH_SECRET` | Secret key used by Better Auth to sign and encrypt session tokens. |
+| `NEXT_PUBLIC_APP_URL` | Public base URL of the app (e.g. `http://localhost:3000` or your Vercel URL). |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID for Google Sign-In. |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret for Google Sign-In. |
+| `SMTP_USER` | Gmail address for sending confirmation emails via Nodemailer. |
+| `SMTP_PASS` | Gmail app password for Nodemailer SMTP. |
+| `EMAIL_FROM` | Sender header for confirmation emails (e.g. `BookEase <you@gmail.com>`). |
 
 ### 3. Run migrations and seed demo data
 
