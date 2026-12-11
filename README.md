@@ -2,7 +2,8 @@
 
 A multi-tenant appointment booking SaaS where local businesses launch a branded `/b/[slug]` booking page in minutes and accept conflict-free appointments 24/7 without requiring customer accounts.
 
-> **Live Demo:** Try the seeded **Sunrise Salon** booking flow at `/b/demo-salon` on your deployed Vercel URL (or locally at `http://localhost:3000/b/demo-salon` after running `npm run db:seed`).
+> **Live App:** [https://multi-tenant-booking-system-rose.vercel.app/](https://multi-tenant-booking-system-rose.vercel.app/)
+> **Live Demo (Sunrise Salon):** [https://multi-tenant-booking-system-rose.vercel.app/b/demo-salon](https://multi-tenant-booking-system-rose.vercel.app/b/demo-salon) (or locally at `http://localhost:3000/b/demo-salon` after running `npm run db:seed`).
 
 ---
 
@@ -32,7 +33,7 @@ A multi-tenant appointment booking SaaS where local businesses launch a branded 
 | **Better Auth** | Built-in email/password and Google OAuth with account linking and database-backed sessions. |
 | **Tailwind CSS v4 + shadcn/ui + Lucide + Motion** | Consistent warm-stone and emerald design system with accessible UI primitives and subtle motion. |
 | **Zod v4** | Runtime validation for every Server Action payload, form input, and URL query parameter. |
-| **Nodemailer & Resend** | Flexible confirmation email delivery via Gmail SMTP or Resend API, with safe no-op logging when unconfigured. |
+| **Nodemailer** | Flexible confirmation email delivery via Gmail SMTP, with safe no-op logging when unconfigured. |
 | **Vitest** | Fast unit and DB-backed integration tests, including concurrency and cross-tenant isolation suites. |
 | **GitHub Actions** | Automated CI running lint, typecheck, unit tests, and production builds on `main` and `dev`. |
 
@@ -122,7 +123,6 @@ cp .env.example .env
 | `SMTP_PASS` | No | Gmail app password for Nodemailer SMTP. |
 | `EMAIL_FROM` | No | Sender header for confirmation emails (e.g. `BookEase <you@gmail.com>`). |
 | `RESEND_API_KEY` | No | Resend API key (used if Gmail SMTP credentials are not set). |
-| `CRON_SECRET` | No | Reserved secret token for protecting future scheduled cron endpoints. |
 
 ### 3. Run migrations and seed demo data
 
@@ -163,4 +163,4 @@ npm run build       # prisma generate && next build
 
 - **In-memory rate limiting:** Public booking and cancellation rate limiting (`src/lib/rate-limit.ts`) uses in-memory storage, which resets on serverless cold starts and is per-instance rather than globally shared.
 - **Single-staff booking assignment:** Bookings currently assign to the workspace owner's membership; multi-staff scheduling UI and staff invite flows are not implemented yet.
-- **Time-off & reminder cron UI:** The `TimeOff` table is respected by the slot engine, and `reminderSentAt` / `CRON_SECRET` exist for future 24-hour reminders, but the dashboard UI for managing time-off and the cron handler are not yet built.
+- **Time-off & reminder cron UI:** The `TimeOff` table is respected by the slot engine, and `reminderSentAt` exists for future 24-hour reminders, but the dashboard UI for managing time-off and the cron handler are not yet built.
